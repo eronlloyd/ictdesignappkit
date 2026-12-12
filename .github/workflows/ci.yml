@@ -1,0 +1,46 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      # The ruff version is the one pinned in uv.lock, so CI and `uv run ruff` agree.
+      - run: uv sync --locked --only-group dev
+      - run: uv run --no-sync ruff check --output-format=github .
+      - run: uv run --no-sync ruff format --check .
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run pytest -q
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Templates and static files are in the wheel
+        run: |
+          unzip -l dist/*.whl | grep -q 'ictdesignappkit/ui/templates/ictdesignappkit/base.html'
+          unzip -l dist/*.whl | grep -q 'ictdesignappkit/ui/static/ictdesignappkit/css/appkit.css'

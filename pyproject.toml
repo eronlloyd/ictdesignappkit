@@ -1,0 +1,83 @@
+[project]
+name = "ictdesignappkit"
+version = "0.1.0.dev0"
+description = "Shared Django apps for the ICT Design sites: layouts, templates, static files and plumbing."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Eron Lloyd" }]
+requires-python = ">=3.14"
+dependencies = [
+    "django>=6.1",
+    "ictdesign>=0.5.0",
+]
+keywords = ["Django", "HTMX", "ICT", "telecommunications", "structured cabling"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Framework :: Django",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+
+[project.urls]
+Source = "https://github.com/eronlloyd/ictdesignappkit"
+Changelog = "https://github.com/eronlloyd/ictdesignappkit/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.5",
+    "twine>=6.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# The coding standard is in docs/contributing.md; keep the two in step. It matches the
+# library's (ictdesign), plus Django and security rules.
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # Pyflakes
+    "I",       # isort
+    "B",       # flake8-bugbear
+    "UP",      # pyupgrade
+    "C4",      # flake8-comprehensions
+    "SIM",     # flake8-simplify
+    "PIE",     # flake8-pie
+    "N",       # pep8-naming
+    "PT",      # flake8-pytest-style
+    "T20",     # no print() in the kit
+    "TID",     # flake8-tidy-imports
+    "RUF",     # Ruff-specific rules
+    "DJ",      # flake8-django
+    "S",       # flake8-bandit: security first
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # ×, ², µ, – and the like are written on purpose
+    "RUF022",  # __all__ is grouped by topic, not sorted
+    "TID252",  # relative imports within the package are the house style
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert and run the docs' examples in a child Python.
+"tests/**" = ["S101", "S603"]
+
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["?"]

@@ -1,0 +1,40 @@
+# Architecture
+
+## Where things live
+
+**Graphic assets live in the library; interaction and state live in the apps.**
+
+- **The library**, [`ictdesign`](https://github.com/eronlloyd/ictdesign), draws every graphic
+  asset: SVG drawings of equipment, ports, cords, screens, racks and plans, with the models
+  they are drawn from. It writes what a page needs as data on the drawing (ids, anchors,
+  states, fragments), and it holds the calculations and simulation rules (links, polarity,
+  loss, checks).
+- **The apps**, this kit and the sites that install it (`ictdesigntools` and
+  `ictdesigntraining`), do the interaction and keep the state: they take input, call the
+  library, track what changed on the server and render the result.
+
+So the kit holds no SVG artwork of its own and no calculations. A drawing a page needs is
+drawn by the library and placed by a template here.
+
+The rule was decided on 2026-12-12 in
+[ictdesigntoolsweb#84](https://github.com/eronlloyd/ictdesigntoolsweb/issues/84).
+
+## HTMX first
+
+Interactive UI is server-rendered HTML that HTMX updates, plus the minimum plain JavaScript
+where a gesture needs it (decided on 2026-12-12 in
+[ictdesigntoolsweb#79](https://github.com/eronlloyd/ictdesigntoolsweb/issues/79)). The content
+security policy stays `script-src 'self'`: no inline scripts and no `'wasm-unsafe-eval'`.
+
+A kit feature that needs more complex interaction gets its own issue and an approach decision
+before any code is written. The first is the OTDR and fusion splicer device models
+([ictdesigntoolsweb#83](https://github.com/eronlloyd/ictdesigntoolsweb/issues/83)).
+
+## Boundaries
+
+- The kit never imports from a site.
+- The kit holds no course logic: no answers, graders, generator bounds, mistake detectors or
+  lesson text. Those stay in `ictdesigntraining`.
+- `ictdesignappkit.ui` has no models, so a site can install it without a database.
+- App labels are prefixed (`appkit_ui`, `appkit_accounts`), so they never clash with a site's
+  own apps.
