@@ -20,3 +20,7 @@ uv run pytest -q
   runs them all.
 - Use American spelling in code, templates and docs (*fiber*, *meter*, *color*).
 - Don't silence a ruff finding without a reason: `# noqa: CODE (why)`.
+- Never put private claude.ai links (sessions, projects, threads, artifacts) in commits, pull
+  requests, issues, comments or repo files: they open only for the owner and leak IDs. Leave
+  out the `Claude-Session:` trailer and the session footer, write *Requested by* without a
+  link, and describe a private document in words instead of linking it.
