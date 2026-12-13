@@ -1,7 +1,7 @@
 # ictdesignappkit
 
 Shared Django apps for the ICT Design sites: the base layout, templates, static files, template
-tags and security middleware that the [tools site](https://github.com/eronlloyd/ictdesigntoolsweb)
+tags and security middleware that the [tools site](https://github.com/eronlloyd/ictdesigntools)
 and the training site both install, built on the
 [`ictdesign`](https://github.com/eronlloyd/ictdesign) library.
 
@@ -10,14 +10,14 @@ It holds two apps, so a site can install the first without the second:
 | App | Holds |
 | --- | --- |
 | `ictdesignappkit.ui` | Base layout, templates, static files, template tags, middleware. No models |
-| `ictdesignappkit.accounts` | Accounts, kept minimal until the accounts decision ([ictdesigntoolsweb#80](https://github.com/eronlloyd/ictdesigntoolsweb/issues/80)) |
+| `ictdesignappkit.accounts` | Accounts, kept minimal until the accounts decision ([ictdesigntools#80](https://github.com/eronlloyd/ictdesigntools/issues/80)) |
 
 Interactive UI is HTMX-first: server-rendered HTML that HTMX updates, plus the minimum plain
 JavaScript where a gesture needs it. Drawings come from the library; the kit and the sites add
 interaction and keep state. See [architecture](docs/architecture.md).
 
 Status: an early skeleton (0.1.0.dev0). The shared parts move here from the tools site in small
-pull requests, tracked in [ictdesigntoolsweb#79](https://github.com/eronlloyd/ictdesigntoolsweb/issues/79).
+pull requests, tracked in [ictdesigntools#79](https://github.com/eronlloyd/ictdesigntools/issues/79).
 
 ## Install
 

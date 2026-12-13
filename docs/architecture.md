@@ -17,18 +17,18 @@ So the kit holds no SVG artwork of its own and no calculations. A drawing a page
 drawn by the library and placed by a template here.
 
 The rule was decided on 2026-12-12 in
-[ictdesigntoolsweb#84](https://github.com/eronlloyd/ictdesigntoolsweb/issues/84).
+[ictdesigntools#84](https://github.com/eronlloyd/ictdesigntools/issues/84).
 
 ## HTMX first
 
 Interactive UI is server-rendered HTML that HTMX updates, plus the minimum plain JavaScript
 where a gesture needs it (decided on 2026-12-12 in
-[ictdesigntoolsweb#79](https://github.com/eronlloyd/ictdesigntoolsweb/issues/79)). The content
+[ictdesigntools#79](https://github.com/eronlloyd/ictdesigntools/issues/79)). The content
 security policy stays `script-src 'self'`: no inline scripts and no `'wasm-unsafe-eval'`.
 
 A kit feature that needs more complex interaction gets its own issue and an approach decision
 before any code is written. The first is the OTDR and fusion splicer device models
-([ictdesigntoolsweb#83](https://github.com/eronlloyd/ictdesigntoolsweb/issues/83)).
+([ictdesigntools#83](https://github.com/eronlloyd/ictdesigntools/issues/83)).
 
 ## Boundaries
 
