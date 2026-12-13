@@ -45,5 +45,5 @@ The kit works the way the library does
 
 Not decided yet. Contributions will need either a DCO sign-off (`git commit -s`) or a
 contributor license agreement; the choice is open in
-[ictdesigntoolsweb#77](https://github.com/eronlloyd/ictdesigntoolsweb/issues/77). Until it is
+[ictdesigntools#77](https://github.com/eronlloyd/ictdesigntools/issues/77). Until it is
 settled, outside pull requests can be discussed but not merged.
