@@ -1,0 +1,19 @@
+<!-- claude-projects-attribution: {"github_login":"eronlloyd"} -->
+Requested by Eron
+
+<!-- Name the issues this works on: "for #41", or "closes #51" when it finishes one. Base: main,
+or the milestone's release/x.y branch. "Depends on #N" first if it builds on another PR.
+Claude: keep the two lines above as they are. Others: delete them. Never a claude.ai link. -->
+
+## What changes
+
+
+## Checklist
+
+- [ ] Tests for the change, and `uv run pytest -q` passes
+- [ ] `uv run ruff check .` and `uv run ruff format .` are clean
+- [ ] A fragment in `changelog.d/` (not an edit to `CHANGELOG.md`), or the `no changelog` label
+- [ ] Docs updated, and every code example in them runs as written, with exact output
+- [ ] Graphic assets stay in the `ictdesign` library; HTMX first, minimal plain JavaScript
+- [ ] No private claude.ai links, session trailers, or signed or token URLs in the diff, commits or this description
+- [ ] After merging: tick the boxes this completes in each issue it touches, and say what is still open
