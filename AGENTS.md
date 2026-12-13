@@ -15,7 +15,8 @@ uv run pytest -q
   keeps state.
 - HTMX first, with the minimum plain JavaScript; open an issue before anything more complex.
 - The kit never imports from a site and holds no course logic.
-- Add tests and a changelog line under *Unreleased* with every change.
+- Add tests and a changelog fragment in `changelog.d/` with every change; never edit
+  `CHANGELOG.md` itself ([changelog.d/README.md](changelog.d/README.md)).
 - Every code example in the docs must run as written, with exact output; `tests/test_docs.py`
   runs them all.
 - Use American spelling in code, templates and docs (*fiber*, *meter*, *color*).
