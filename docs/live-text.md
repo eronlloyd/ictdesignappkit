@@ -28,6 +28,7 @@ Include the form where the input goes, and give the result an id for it to fill:
 | `target` | `result` | The id of the element the response replaces |
 | `rows`, `placeholder` | `4`, none | The box's size and its empty-box hint |
 | `button_class` | none | Classes for the **Draw** button, to match the site's buttons |
+| `fields` | none | A template of more inputs (a select, a checkbox) inside the form; a change to any of them sends the form, and typing sends them with the text |
 
 The form pushes its URL (`?text=...`) into the address bar, so the page shows a link to the
 result at every moment. A view that has a shorter canonical URL, such as a part number in the
