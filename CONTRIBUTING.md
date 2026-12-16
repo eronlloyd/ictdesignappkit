@@ -23,6 +23,22 @@ uv run pytest -q
 - Don't silence a ruff finding without a reason: `# noqa: CODE (why)`.
 - While the version is 0.x, a renamed template block or CSS class bumps the minor version.
 
+## Parallel work
+
+Components are built at the same time, from people and from Claude threads, so each keeps to
+its own files:
+
+- **A component is its own module**, `ui/<component>.py`, with its templates in
+  `templates/ictdesignappkit/<component>/`, its styles in its own stylesheet,
+  `css/<component>.css` under `static/ictdesignappkit/` (not in `appkit.css`), and its tests
+  in `tests/test_<component>.py`; `tests/test_components.py` checks the layout.
+- **Shared files**: `templatetags/appkit.py`, `base.html`, `appkit.css` and `pyproject.toml`.
+  Keep a component's edit to them to a line or two (one tag that calls into the component's
+  module), and say in the pull request that it touches one.
+- **Claim the issue** (assign it and add the `claimed` label) before starting, and don't start
+  on an issue someone else has claimed.
+- A change a site needs lands here first; the site pins the merge commit or the release.
+
 ## Branches, merging and releases
 
 The kit works the way the library does
