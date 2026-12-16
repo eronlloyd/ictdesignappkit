@@ -9,7 +9,7 @@ authors = [{ name = "Eron Lloyd" }]
 requires-python = ">=3.14"
 dependencies = [
     "django>=6.1",
-    "ictdesign>=0.5.0",
+    "ictdesign>=0.5.3",
 ]
 keywords = ["Django", "HTMX", "ICT", "telecommunications", "structured cabling"]
 classifiers = [

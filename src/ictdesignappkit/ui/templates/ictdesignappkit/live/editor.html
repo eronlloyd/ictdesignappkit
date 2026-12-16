@@ -1,0 +1,16 @@
+{% comment %}
+The live text editor. Include it with: action (the URL the form GETs), name (the field, default
+"text"), value, label, target (the result's id, default "result"), rows, placeholder and
+button_class. Typing sends the text after a 200 ms pause; without JavaScript the button does.
+{% endcomment %}
+<form class="live-editor" method="get" action="{{ action }}"
+      hx-get="{{ action }}" hx-target="#{{ target|default:'result' }}" hx-push-url="true">
+  <label for="live-{{ name|default:'text' }}">{{ label }}</label>
+  <textarea id="live-{{ name|default:'text' }}" name="{{ name|default:'text' }}"
+            hx-get="{{ action }}" hx-target="#{{ target|default:'result' }}" hx-push-url="true"
+            hx-trigger="input changed delay:200ms" hx-sync="closest form:replace"
+            rows="{{ rows|default:4 }}" spellcheck="false" autocapitalize="off" autocomplete="off"
+            {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+            aria-describedby="live-problems">{{ value }}</textarea>
+  <button type="submit"{% if button_class %} class="{{ button_class }}"{% endif %}>Draw</button>
+</form>

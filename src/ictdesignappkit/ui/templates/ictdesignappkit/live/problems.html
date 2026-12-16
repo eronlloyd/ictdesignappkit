@@ -1,0 +1,13 @@
+{# The problem list, from ictdesignappkit.ui.live.marks: live_problems in appkit tags. #}
+<div id="live-problems" class="live-problems" role="status" aria-live="polite">
+{% if marks %}
+  <ul>
+  {% for m in marks %}
+    <li class="live-problem live-{{ m.severity }}">
+      <p class="live-message">{{ m.message }}{% if m.hint %} <span class="live-hint">{{ m.hint }}</span>{% endif %}</p>
+      {% if m.before or m.marked or m.after %}<pre class="live-line">{% if m.line %}<span class="live-line-no">{{ m.line }}</span>{% endif %}{{ m.before }}<mark>{{ m.marked }}</mark>{{ m.after }}</pre>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+{% endif %}
+</div>

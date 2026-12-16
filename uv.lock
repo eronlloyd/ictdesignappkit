@@ -231,11 +231,11 @@ wheels = [
 
 [[package]]
 name = "ictdesign"
-version = "0.5.0"
+version = "0.5.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/92/9a/4bb28ed117514bc0c40b9ccfac12271e7b29852afa97c7b7219551c7f0e6/ictdesign-0.5.0.tar.gz", hash = "sha256:448f461c4aaa7eecaa2e2d78e98ddff8e3f1eba4c20662a51ad64cc1c3c9fc4e", size = 969646, upload-time = "2026-12-12T16:10:15.824Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/45/02259b8f3afe9ccf7a1c234a9916f82c0785acc36aab6fa96168621a8e39/ictdesign-0.5.3.tar.gz", hash = "sha256:c06a7cb99e8b34edf5c232db7a9865808d9faa1627805b5064f02e981528cc8b", size = 1548651, upload-time = "2026-12-16T00:28:46.643Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ab/b3/7de46e027eedf40407acea4c3d5f1476d1bc0898224861f2a51cdcfbf30e/ictdesign-0.5.0-py3-none-any.whl", hash = "sha256:1f54103b1a6b3bcb92fe7e6cacf9f04fbc2a5cb59d9ee940ff3ca4ec1e743578", size = 1036317, upload-time = "2026-12-12T16:10:14.253Z" },
+    { url = "https://files.pythonhosted.org/packages/25/be/c518c1b8b65212f40e3c24f204586288132a84d22d06535275524fc4b9e5/ictdesign-0.5.3-py3-none-any.whl", hash = "sha256:6c480d48eb10498b7d14020e157a6632180603fdafe102ab198302b37652a833", size = 1697948, upload-time = "2026-12-16T00:28:45.276Z" },
 ]
 
 [[package]]
@@ -258,7 +258,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.1" },
-    { name = "ictdesign", specifier = ">=0.5.0" },
+    { name = "ictdesign", specifier = ">=0.5.3" },
 ]
 
 [package.metadata.requires-dev]
