@@ -81,3 +81,15 @@ def test_the_editor_styles_ship_on_their_own():
     from django.contrib.staticfiles import finders
 
     assert "live-line mark" in Path(finders.find("ictdesignappkit/css/live.css")).read_text()
+
+
+def test_more_fields_go_in_the_form_and_send_it_when_they_change(tmp_path, settings):
+    (tmp_path / "fields.html").write_text('<select name="preset"><option>a</option></select>')
+    settings.TEMPLATES = [{**settings.TEMPLATES[0], "DIRS": [str(tmp_path)]}]
+    html = Template('{% include "ictdesignappkit/live/editor.html" %}').render(
+        Context({"action": "/x/", "fields": "fields.html"})
+    )
+    assert '<select name="preset">' in html
+    assert 'hx-trigger="change" hx-include="closest form"' in html
+    assert html.index('<select name="preset">') < html.index("</form>")
+    assert 'hx-include="closest form"' in html.split("<textarea")[1]
