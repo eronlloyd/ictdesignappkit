@@ -7,7 +7,7 @@
 .live-problem { margin: 0 0 0.75rem; }
 .live-message { margin: 0; }
 .live-hint { opacity: 0.8; }
-.live-line { margin: 0.25rem 0 0; overflow-x: auto; font: 0.95rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; }
+.live-line { margin: 0.25rem 0 0; padding-bottom: 0.4em; overflow-x: auto; font: 0.95rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; }
 .live-line-no { display: inline-block; min-width: 2.5ch; margin-right: 1ch; opacity: 0.6; }
 .live-line mark { background: none; color: inherit; text-decoration: underline wavy #d32f2f; text-underline-offset: 0.2em; }
 .live-warning .live-line mark { text-decoration-color: #e0a000; }

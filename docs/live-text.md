@@ -2,7 +2,8 @@
 
 A text box that redraws as you type: the tools site's assembly, channel, rack, cross-connect
 and splice plan tools all use it. HTMX sends the form 200 ms after the last keystroke, the view
-calls the library, and the response replaces the result: the drawing and the problem list. No
+calls the library, and the response replaces the result: the drawing and the problem list. The
+textarea is never replaced, so the caret and selection stay where they were. No
 JavaScript of the kit's own runs, and without JavaScript the **Draw** button sends the same GET.
 
 ## The editor
@@ -26,6 +27,7 @@ Include the form where the input goes, and give the result an id for it to fill:
 | `label` | | The label above the box |
 | `target` | `result` | The id of the element the response replaces |
 | `rows`, `placeholder` | `4`, none | The box's size and its empty-box hint |
+| `button_class` | none | Classes for the **Draw** button, to match the site's buttons |
 
 The form pushes its URL (`?text=...`) into the address bar, so the page shows a link to the
 result at every moment. A view that has a shorter canonical URL, such as a part number in the

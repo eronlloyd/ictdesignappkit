@@ -59,11 +59,20 @@ def test_the_editor_sends_after_a_pause_and_works_without_javascript():
         Context({"action": "/cabling/assembly/", "value": LINE, "label": "Assembly"})
     )
     assert 'method="get" action="/cabling/assembly/"' in html
-    assert 'hx-trigger="input changed delay:200ms from:find textarea, submit"' in html
+    assert 'hx-trigger="input changed delay:200ms" hx-sync="closest form:replace"' in html
     assert 'name="text"' in html
     assert 'hx-target="#result"' in html
     assert ">2 x LC/UPC -&gt; 2 x LC/UPC, OM6, 3 m</textarea>" in html
     assert '<button type="submit">Draw</button>' in html
+    assert "{%" not in html
+    assert "The live text editor" not in html
+
+
+def test_the_site_can_style_the_button():
+    html = Template('{% include "ictdesignappkit/live/editor.html" %}').render(
+        Context({"action": "/", "button_class": "btn btn-primary"})
+    )
+    assert '<button type="submit" class="btn btn-primary">Draw</button>' in html
 
 
 def test_the_editor_styles_ship_on_their_own():
