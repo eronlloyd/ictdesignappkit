@@ -64,3 +64,11 @@ def test_the_editor_sends_after_a_pause_and_works_without_javascript():
     assert 'hx-target="#result"' in html
     assert ">2 x LC/UPC -&gt; 2 x LC/UPC, OM6, 3 m</textarea>" in html
     assert '<button type="submit">Draw</button>' in html
+
+
+def test_the_editor_styles_ship_on_their_own():
+    from pathlib import Path
+
+    from django.contrib.staticfiles import finders
+
+    assert "live-line mark" in Path(finders.find("ictdesignappkit/css/live.css")).read_text()

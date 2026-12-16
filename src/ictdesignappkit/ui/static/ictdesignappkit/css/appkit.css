@@ -4,16 +4,3 @@ body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
 .site-header, .site-footer { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1rem; }
 main { padding: 1rem; }
 
-/* Live text editor (ictdesignappkit/live/editor.html and problems.html). */
-.live-editor { display: grid; gap: 0.5rem; }
-.live-editor textarea { font: 1rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; width: 100%; box-sizing: border-box; }
-.live-editor button { justify-self: start; }
-.live-problems ul { list-style: none; margin: 0.5rem 0; padding: 0; }
-.live-problem { margin: 0 0 0.75rem; }
-.live-message { margin: 0; }
-.live-hint { opacity: 0.8; }
-.live-line { margin: 0.25rem 0 0; overflow-x: auto; font: 0.95rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; }
-.live-line-no { display: inline-block; min-width: 2.5ch; margin-right: 1ch; opacity: 0.6; }
-.live-line mark { background: none; color: inherit; text-decoration: underline wavy #d32f2f; text-underline-offset: 0.2em; }
-.live-warning .live-line mark { text-decoration-color: #e0a000; }
-.live-line mark:empty::after { content: "\2038"; color: #d32f2f; }

@@ -59,6 +59,7 @@ from the library.
 
 ## Styles
 
-`appkit.css` styles both parts: a monospace box, and a wavy underline under the marked words
+`ictdesignappkit/css/live.css` styles both parts, apart from `appkit.css` so a site with its own
+stylesheet can link it alone: a monospace box, and a wavy underline under the marked words
 (red for an error, amber for a warning). A problem at the end of a line, with an empty span,
 shows a caret there.
