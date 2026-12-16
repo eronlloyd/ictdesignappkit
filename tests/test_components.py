@@ -2,8 +2,8 @@
 
 A component is a module in ``ictdesignappkit/ui/`` (``live.py``) with its templates in
 ``templates/ictdesignappkit/<component>/``, its styles in ``css/<component>.css`` under
-``static/ictdesignappkit/`` and its tests in ``tests/test_<component>.py`` (CONTRIBUTING.md, "Parallel
-work")."""
+``static/ictdesignappkit/`` and its tests in ``tests/test_<component>.py``
+(CONTRIBUTING.md, "Parallel work")."""
 
 import pkgutil
 from pathlib import Path
