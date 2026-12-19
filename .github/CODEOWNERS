@@ -1,0 +1,9 @@
+# Who reviews what. A pull request needs an approving review from an owner of each path it
+# changes. Add a maintainer for an area with a line below the default.
+
+*                           @eronlloyd
+
+# Closest look: CI and release, and the project's terms.
+/.github/                   @eronlloyd
+/scripts/                   @eronlloyd
+/LICENSE                    @eronlloyd
