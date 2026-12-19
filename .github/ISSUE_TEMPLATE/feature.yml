@@ -1,0 +1,32 @@
+name: Feature
+description: A component, interaction or template the kit should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The task in the app, and where the kit falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: >-
+        A sketch of the component or template. Drawings belong in the ictdesign library, and
+        the kit is HTMX first with minimal plain JavaScript.
+  - type: input
+    id: touches
+    attributes:
+      label: Touches
+      description: The folders or files the work would change, if you know.
+    validations:
+      required: false
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Working on it
+      options:
+        - label: I'd like to work on this myself. A maintainer will assign it to me once the design is agreed.
+          required: false

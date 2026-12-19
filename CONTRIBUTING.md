@@ -57,9 +57,26 @@ The kit works the way the library does
   merge, then tag `vX.Y.Z` on the merge commit once Eron says to; Eron approves the PyPI
   upload.
 
-## Sign-off or contributor agreement
+## Contributor terms
 
-Not decided yet. Contributions will need either a DCO sign-off (`git commit -s`) or a
-contributor license agreement; the choice is open in
-[ictdesigntools#77](https://github.com/eronlloyd/ictdesigntools/issues/77). Until it is
-settled, outside pull requests can be discussed but not merged.
+The kit takes contributions on the library's terms
+([contributor terms](https://github.com/eronlloyd/ictdesign/blob/main/docs/contributing.md#contributor-terms)):
+
+- **Sign off every commit** under the [Developer Certificate of Origin](https://developercertificate.org/)
+  with `git commit -s`. The *DCO* check fails a pull request from a fork whose commits lack
+  the `Signed-off-by` line; `git rebase --signoff main` adds it to commits you already made.
+- **License.** Code you contribute is licensed under the [Apache License 2.0](LICENSE). You
+  keep the copyright in what you write; the project publishes as *ictdesign.dev*.
+- **AI tools** are welcome on the library's terms
+  ([AI-assisted contributions](https://github.com/eronlloyd/ictdesign/blob/main/docs/contributing.md#ai-assisted-contributions)): you
+  sign off, say which tool helped, and can explain every line.
+
+## Your first pull request
+
+Work the way the library's guide describes
+([your first pull request](https://github.com/eronlloyd/ictdesign/blob/main/docs/contributing.md#your-first-pull-request)): claim an
+issue by commenting on it, fork, branch from `main`, run the commands above, sign off, and
+open the pull request with *Allow edits by maintainers* ticked. A code owner
+([`.github/CODEOWNERS`](.github/CODEOWNERS)) reviews it, and the library's
+[review checklist](https://github.com/eronlloyd/ictdesign/blob/main/docs/contributing.md#reviewing) and response times apply. How the
+project is run is in the library's [governance](https://github.com/eronlloyd/ictdesign/blob/main/GOVERNANCE.md).
