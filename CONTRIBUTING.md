@@ -25,8 +25,7 @@ uv run pytest -q
 
 ## Parallel work
 
-Components are built at the same time, from people and from Claude threads, so each keeps to
-its own files:
+Components are built at the same time, so each keeps to its own files:
 
 - **A component is its own module**, `ui/<component>.py`, with its templates in
   `templates/ictdesignappkit/<component>/`, its styles in its own stylesheet,
