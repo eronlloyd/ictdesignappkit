@@ -1,0 +1,53 @@
+{% load appkit %}
+{% comment %}
+The room scheduler: a day's bookings, a form to add one, the problems the library finds, the
+day's schedule with its free time and the door card. Include it with the context
+ictdesignappkit.ui.scheduler.context gives, plus action (the URL the form GETs), target (the
+id of this component, default "scheduler"), ics_action (a URL that answers the same "b" fields
+with an .ics file; none: no link), fields (a template of more inputs inside the form, such as
+the day or the door card's time) and button_class. Every booking travels in a hidden "b" field, so
+each request carries the whole day and the URL links to it. HTMX swaps the component; without
+JavaScript the buttons send the same GET.
+{% endcomment %}
+<section id="{{ target|default:'scheduler' }}" class="scheduler">
+<form method="get" action="{{ action }}" hx-get="{{ action }}"
+      hx-target="#{{ target|default:'scheduler' }}" hx-select="#{{ target|default:'scheduler' }}"
+      hx-swap="outerHTML" hx-push-url="true">
+  {% if fields %}<div class="scheduler-fields">{% include fields %}</div>{% endif %}
+  {% for item in bookings %}<input type="hidden" name="b" value="{{ item.field }}">
+  {% endfor %}
+  <table class="scheduler-bookings">
+    <caption>{{ room.name }}: bookings, {{ day|date:"l j F Y" }}</caption>
+    <thead><tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Booking</th>
+      <th scope="col">Organizer</th><th scope="col">People</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+    <tbody>
+    {% for item in bookings %}
+      <tr><td>{{ item.start }}</td><td>{{ item.end }}</td>
+        <td>{{ item.booking.title }}</td><td>{{ item.booking.organizer }}</td>
+        <td>{{ item.booking.attendees|default:"" }}</td>
+        <td><button type="submit" name="remove" value="{{ item.index }}"
+                    aria-label="Remove {{ item.booking.title|default:'booking' }} at {{ item.start }}">Remove</button></td></tr>
+    {% empty %}
+      <tr><td colspan="6">No bookings yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <fieldset class="scheduler-add">
+    <legend>Add a booking</legend>
+    <label>Start <input type="time" name="start" step="300"></label>
+    <label>End <input type="time" name="end" step="300"></label>
+    <label>Title <input type="text" name="title" maxlength="120"></label>
+    <label>Organizer <input type="text" name="organizer" maxlength="80"></label>
+    <label>People <input type="number" name="people" min="0" max="9999" inputmode="numeric"></label>
+    <button type="submit" name="add" value="1"{% if button_class %} class="{{ button_class }}"{% endif %}>Add</button>
+  </fieldset>
+</form>
+{% live_problems problems %}
+<table class="scheduler-schedule">
+  <caption>{{ schedule.title }}</caption>
+  <thead><tr>{% for h in schedule.headings %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in schedule.rows %}<tr{% if row.free %} class="scheduler-free"{% endif %}>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% if ics_action %}<p class="scheduler-export"><a href="{{ ics_action }}{% if query %}?{{ query }}{% endif %}" download>Download the bookings (.ics)</a></p>{% endif %}
+{% if door_card %}<figure class="scheduler-door-card">{{ door_card|safe }}<figcaption>The door card at {{ now }}</figcaption></figure>{% endif %}
+</section>
