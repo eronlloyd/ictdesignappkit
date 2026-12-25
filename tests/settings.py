@@ -1,5 +1,7 @@
 """The smallest site that installs both apps, for the tests."""
 
+from pathlib import Path
+
 SECRET_KEY = "test-only-secret-key-not-used-anywhere-else-0123456789-abcdefghij"  # noqa: S105 (tests only)
 DEBUG = False
 ALLOWED_HOSTS = ["testserver"]
@@ -13,7 +15,7 @@ ROOT_URLCONF = "tests.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [Path(__file__).parent / "templates"],
         "APP_DIRS": True,
     }
 ]

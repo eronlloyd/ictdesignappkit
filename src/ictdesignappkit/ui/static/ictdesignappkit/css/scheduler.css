@@ -1,0 +1,13 @@
+/* Room scheduler (ictdesignappkit/scheduler/day.html). Link it with live.css, which styles the
+   problem list. */
+.scheduler { display: grid; gap: 1rem; }
+.scheduler table { border-collapse: collapse; width: 100%; }
+.scheduler caption { text-align: start; font-weight: 600; padding-bottom: 0.25rem; }
+.scheduler th, .scheduler td { text-align: start; padding: 0.3rem 0.5rem; border-bottom: 1px solid #d6d5d1; }
+.scheduler-schedule td:last-child, .scheduler-bookings td:nth-child(5) { text-align: end; }
+.scheduler-free td { color: #1f7a3a; }
+.scheduler-add { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; margin: 1rem 0 0; }
+.scheduler-add label { display: grid; gap: 0.2rem; }
+.scheduler-door-card { margin: 0; max-width: 36rem; }
+.scheduler-door-card svg { width: 100%; height: auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
