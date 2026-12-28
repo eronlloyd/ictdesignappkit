@@ -1,12 +1,19 @@
-"""The user model. Django can't change it cleanly once a site has a database, so it holds only
-what every site needs; a site keeps anything more in a model of its own that points here."""
+"""The user model. Every site shares it, so a site keeps what only it needs in a model of its own
+that points here. Django can't cleanly change the login or the id once a site has a database."""
 
 import uuid
+from zoneinfo import available_timezones
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+
+
+def validate_time_zone(name: str) -> None:
+    if name not in available_timezones():
+        raise ValidationError("Use a time zone's name, such as America/New_York.")
 
 
 class UserManager(BaseUserManager["User"]):
@@ -38,9 +45,31 @@ class User(AbstractBaseUser, PermissionsMixin):
     """A person who signs in. Their email address is kept in lower case, so it is one account
     however it is typed. What they may do comes from their groups."""
 
+    class Units(models.TextChoices):
+        METRIC = "metric", "Metric"
+        IMPERIAL = "imperial", "Imperial"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     email = models.EmailField("email address", unique=True)
-    name = models.CharField(max_length=150, blank=True)
+    first_name = models.CharField(max_length=150, blank=True)
+    last_name = models.CharField(max_length=150, blank=True)
+    job_title = models.CharField(max_length=150, blank=True)
+    organization = models.CharField(max_length=150, blank=True)
+    credentials = models.CharField(max_length=150, blank=True, help_text="Such as RCDD, PE.")
+    phone = models.CharField(max_length=50, blank=True)
+    time_zone = models.CharField(
+        max_length=64,
+        blank=True,
+        validators=[validate_time_zone],
+        help_text="Such as America/New_York. Empty for the site's own.",
+    )
+    units = models.CharField(
+        "preferred units",
+        max_length=8,
+        blank=True,
+        choices=Units,
+        help_text="Empty for each page's own.",
+    )
     is_staff = models.BooleanField(
         "administrator", default=False, help_text="May open the administration pages."
     )
@@ -67,7 +96,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         )
 
     def __str__(self) -> str:
-        return self.name or self.email
+        return self.get_full_name() or self.email
+
+    def get_full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def get_short_name(self) -> str:
+        return self.first_name
 
     def clean(self) -> None:
         super().clean()

@@ -16,7 +16,7 @@ class SignInForm(AuthenticationForm):
 class AddPersonForm(AdminUserCreationForm):
     class Meta:
         model = User
-        fields = ("email", "name")
+        fields = ("email", "first_name", "last_name")
 
 
 class ChangePersonForm(UserChangeForm):

@@ -52,14 +52,14 @@ from django.core.management import call_command
 
 call_command("migrate", verbosity=0)
 people = get_user_model().objects
-people.create_user("Sam@Example.com", "a long enough password", name="Sam")
+people.create_user("Sam@Example.com", "a long enough password", first_name="Sam", last_name="Reed")
 
 print(authenticate(username="sam@example.com", password="a long enough password"))
 print(authenticate(username="sam@example.com", password="a wrong one"))
 ```
 
 ```text
-Sam
+Sam Reed
 None
 ```
 
@@ -85,7 +85,11 @@ To give a page the site's own look, put a template of the same name, such as
   others.
 - **What a person may do comes from their groups**, which each site defines.
 - **Turn a person off instead of deleting them** (*Active*), so what they made keeps its owner.
-- **Keep anything more in the site.** A site's own model can point to a person with
+- **Only the email address is required.** A person can also have a first and last name, job title,
+  organization, credentials (such as RCDD), phone number, time zone and preferred units (metric or
+  imperial). For now an administrator fills these in, and the kit's pages don't use the time zone or
+  the units yet.
+- **Keep what only one site needs in that site.** Its own model can point to a person with
   `settings.AUTH_USER_MODEL`.
 
 ## Not here yet

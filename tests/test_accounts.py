@@ -4,6 +4,7 @@ from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 
@@ -15,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def sam():
-    return User.objects.create_user("Sam@Example.com", PASSWORD, name="Sam")
+    return User.objects.create_user("Sam@Example.com", PASSWORD, first_name="Sam")
 
 
 def sign_in(client, email="sam@example.com", password=PASSWORD, **more):
@@ -52,6 +53,30 @@ def test_a_person_may_have_no_password(client):
 def test_a_new_person_is_not_an_administrator(sam):
     assert not sam.is_staff
     assert not sam.is_superuser
+
+
+def test_a_person_is_shown_by_name_or_else_by_address(sam):
+    assert (str(sam), sam.get_short_name()) == ("Sam", "Sam")
+    sam.last_name = "Reed"
+    assert str(sam) == sam.get_full_name() == "Sam Reed"
+    sam.first_name = sam.last_name = ""
+    assert str(sam) == "sam@example.com"
+
+
+def test_only_an_address_and_a_password_are_needed(sam):
+    sam.full_clean()
+
+
+@pytest.mark.parametrize(
+    ("field", "good", "bad"),
+    [("time_zone", "America/New_York", "New York"), ("units", "imperial", "feet")],
+)
+def test_preferences_take_only_known_values(sam, field, good, bad):
+    setattr(sam, field, good)
+    sam.full_clean()
+    setattr(sam, field, bad)
+    with pytest.raises(ValidationError):
+        sam.full_clean()
 
 
 def test_createsuperuser_asks_only_for_an_address(monkeypatch):
@@ -117,16 +142,16 @@ def test_a_form_from_another_site_is_refused(sam):
 def test_an_administrator_adds_and_changes_people(client, sam):
     boss = User.objects.create_superuser("boss@example.com", PASSWORD)
     client.force_login(boss)
-    new = {"email": "Lee@Example.com", "name": "Lee", "usable_password": "true",
+    new = {"email": "Lee@Example.com", "first_name": "Lee", "usable_password": "true",
            "password1": PASSWORD, "password2": PASSWORD}  # fmt: skip
     client.post("/admin/appkit_accounts/user/add/", new)
     lee = User.objects.get(email="lee@example.com")
     assert lee.check_password(PASSWORD)
     page = f"/admin/appkit_accounts/user/{lee.pk}/change/"
     assert client.get(page).status_code == 200
-    client.post(page, {"email": "lee@example.com", "name": "Lee K"})  # "active" left unticked
+    client.post(page, {"email": "lee@example.com", "last_name": "Kay"})  # "active" left unticked
     lee.refresh_from_db()
-    assert lee.name == "Lee K"
+    assert lee.get_full_name() == "Kay"
     assert not lee.is_active
     assert client.get("/admin/appkit_accounts/user/?q=lee").status_code == 200
 
