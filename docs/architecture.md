@@ -36,5 +36,6 @@ before any code is written. The first is the OTDR and fusion splicer device mode
 - The kit holds no course logic: no answers, graders, generator bounds, mistake detectors or
   lesson text. Those stay in `ictdesigntraining`.
 - `ictdesignappkit.ui` has no models, so a site can install it without a database.
+  `ictdesignappkit.accounts` holds the user model, so only a site with a database installs it.
 - App labels are prefixed (`appkit_ui`, `appkit_accounts`), so they never clash with a site's
   own apps.

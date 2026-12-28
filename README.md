@@ -10,7 +10,7 @@ It holds two apps, so a site can install the first without the second:
 | App | Holds |
 | --- | --- |
 | `ictdesignappkit.ui` | Base layout, templates, static files, template tags, middleware. No models |
-| `ictdesignappkit.accounts` | Accounts, kept minimal until the accounts decision ([ictdesigntools#80](https://github.com/eronlloyd/ictdesigntools/issues/80)) |
+| `ictdesignappkit.accounts` | People who sign in with their email address, and the pages for it. Needs a database: see [accounts](docs/accounts.md) |
 
 Interactive UI is HTMX-first: server-rendered HTML that HTMX updates, plus the minimum plain
 JavaScript where a gesture needs it. Drawings come from the library; the kit and the sites add
@@ -35,13 +35,15 @@ Add the apps and the middleware to the site's settings:
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "ictdesignappkit.ui",
-    "ictdesignappkit.accounts",  # optional
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "ictdesignappkit.ui.middleware.PermissionsPolicyMiddleware",
 ]
 ```
+
+A site where people sign in also installs `ictdesignappkit.accounts`: [accounts](docs/accounts.md) has its
+settings.
 
 Templates and static files live inside the package, so `APP_DIRS = True` and the staticfiles
 app find them with no extra settings.

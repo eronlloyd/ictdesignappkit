@@ -1,8 +1,9 @@
 from datetime import UTC, date, datetime
 
+from django.contrib import admin
 from django.http import HttpResponse
 from django.shortcuts import render
-from django.urls import path
+from django.urls import include, path
 from ictdesign.av.scheduling import BookableRoom
 
 from ictdesignappkit.ui import scheduler
@@ -41,6 +42,8 @@ def schedule_ics(request):
 
 urlpatterns = [
     path("", page),
+    path("accounts/", include("ictdesignappkit.accounts.urls")),
+    path("admin/", admin.site.urls),
     path("own-policy/", own_policy),
     path("schedule/", schedule),
     path("schedule/ics/", schedule_ics),

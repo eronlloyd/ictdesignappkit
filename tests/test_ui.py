@@ -7,9 +7,8 @@ from django.template import Context, Template
 from ictdesignappkit.ui.middleware import PermissionsPolicyMiddleware
 
 
-def test_both_apps_install_without_models():
-    for label in ("appkit_ui", "appkit_accounts"):
-        assert list(apps.get_app_config(label).get_models()) == []
+def test_the_ui_app_has_no_models_so_a_site_needs_no_database():
+    assert list(apps.get_app_config("appkit_ui").get_models()) == []
 
 
 def test_base_layout_renders_with_its_blocks(client):
