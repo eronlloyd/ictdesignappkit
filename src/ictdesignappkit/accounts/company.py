@@ -121,14 +121,16 @@ def person_for(claims: dict[str, Any], company: dict[str, Any]) -> User:
                 for field, claim in (("first_name", "given_name"), ("last_name", "family_name"))
             }
             user = User.objects.create_user(address, **names)
-        elif user.is_staff or user.is_superuser:
-            # Whoever runs the provider could otherwise make themselves an administrator here.
-            raise RefusedError(f"{address} is an administrator here, who signs in with a password.")
         elif user.identities.filter(issuer=company["issuer"]).exists():
             raise RefusedError(f"{address} belongs to someone else's account here.")
-        Identity.objects.create(user=user, **who)
+    # Whoever runs the provider could otherwise make themselves an administrator here. It is asked
+    # each time, as someone may have become one since their account was linked.
+    if user.is_staff or user.is_superuser:
+        raise RefusedError(f"{user.email} is an administrator here, who signs in with a password.")
     if not user.is_active:
         raise RefusedError("Your account here is turned off.")
+    if not known:
+        Identity.objects.create(user=user, **who)
     return user
 
 

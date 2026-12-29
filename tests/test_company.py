@@ -141,6 +141,15 @@ def test_an_administrators_account_is_never_linked(client, provider, extra):
     assert not Identity.objects.exists()
 
 
+def test_someone_who_becomes_an_administrator_signs_in_with_a_password_from_then_on(
+    client, provider
+):
+    come_in(client, provider)
+    client.logout()
+    User.objects.update(is_staff=True)
+    refused(come_in(client, provider), "is an administrator here")
+
+
 def test_an_address_given_to_someone_else_does_not_open_the_old_account(client, provider):
     come_in(client, provider)
     client.logout()

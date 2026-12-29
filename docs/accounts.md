@@ -104,7 +104,8 @@ the form for a password.
 - **The provider has to vouch for the address** with `email_verified`. Entra doesn't send that. If
   only your company's administrators can set the addresses there, `"trust_email": True` goes without.
 - **An administrator always signs in with a password.** Otherwise whoever runs the provider could take
-  over the site. It is also the way in when the provider is down.
+  over the site. It is also the way in when the provider is down. That goes for someone who becomes one
+  later too, so set a password for them.
 - **A session lasts 12 hours**, or `"session_hours"`. Someone taken off at the provider can go on until
   then, so make them inactive here too if it is urgent.
 - **Signing out ends the session here**, not the one at the provider.
@@ -120,6 +121,8 @@ is `ictdesignappkit/accounts/refused.html`. The sign-in page gets `company_name`
   first administrator. A site that installs `django.contrib.admin` gets a page to add and change the
   others.
 - **What a person may do comes from their groups**, which each site defines.
+- **Only a superuser decides that**, and changes or deletes an administrator. Someone else with
+  permission to change people can do the rest.
 - **Turn a person off instead of deleting them** (*Active*), so what they made keeps its owner.
 - **Only the email address is required.** A person can also have a first and last name, job title,
   organization, credentials (such as RCDD), phone number, time zone and preferred units (metric or

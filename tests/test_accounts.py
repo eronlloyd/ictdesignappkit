@@ -4,6 +4,7 @@ from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
@@ -163,3 +164,29 @@ def test_an_administrator_cannot_add_the_same_address_twice(client, sam):
              "password1": PASSWORD, "password2": PASSWORD}  # fmt: skip
     assert client.post("/admin/appkit_accounts/user/add/", again).status_code == 200
     assert User.objects.count() == 2
+
+
+def test_only_a_superuser_decides_who_is_an_administrator(client, sam):
+    boss = User.objects.create_superuser("boss@example.com", PASSWORD)
+    helper = User.objects.create_user("helper@example.com", PASSWORD, is_staff=True)
+    helper.user_permissions.set(
+        Permission.objects.filter(content_type__app_label=User._meta.app_label)
+    )
+    client.force_login(helper)
+    none = {"identities-TOTAL_FORMS": "0", "identities-INITIAL_FORMS": "0"}
+    asked = {"last_name": "Kay", "is_active": "on", "is_staff": "on", "is_superuser": "on", **none}
+    for person in (sam, helper, boss):
+        page = f"/admin/appkit_accounts/user/{person.pk}/"
+        client.post(f"{page}change/", {"email": person.email, **asked})
+        new = {"password1": f"{PASSWORD}!", "password2": f"{PASSWORD}!", "usable_password": "true"}
+        client.post(f"{page}password/", new)
+    for person in (helper, boss):
+        client.post(f"/admin/appkit_accounts/user/{person.pk}/delete/", {"post": "yes"})
+    people = {person.email: person for person in User.objects.all()}
+    changed = people["sam@example.com"]
+    assert (changed.last_name, changed.is_staff, changed.is_superuser) == ("Kay", False, False)
+    assert changed.check_password(f"{PASSWORD}!")
+    for person in (helper, boss):
+        kept = people[person.email]
+        assert (kept.last_name, kept.is_superuser) == ("", person is boss)
+        assert kept.check_password(PASSWORD)
