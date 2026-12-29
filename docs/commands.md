@@ -31,8 +31,10 @@ Otherwise it returns the arguments for `python -m ictdesign`. Run them in a fold
 - Put the files given for a field in a folder named after it: `file/set.pdf` for `file`.
 - Pass their paths by field as `uploads`.
 - Make a folder `results`. A command writes only there.
-- A field ending in `_beside` holds the files that another file names, such as a hall's rule file.
-  Put them in that other field's folder, so that the command finds them.
+- A field with `in_project` set is a file that reads others beside it, such as a hall's file and its
+  rules. Give it from a folder that has them all, or put them in the field's folder too.
+- `OFFERED[command].processes` names the option for how many processes to run, if there is one. On
+  a shared server, set that yourself instead of asking.
 
 A person can't add an option, or name a path on the server, through an answer. A file they give
 can still name other files, as a hall file does. So on a server, run the command where it can read

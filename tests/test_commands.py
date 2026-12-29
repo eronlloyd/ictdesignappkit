@@ -11,12 +11,11 @@ from ictdesignappkit.commands import forms
 from ictdesignappkit.commands.forms import (
     OFFERED,
     RESULTS,
-    FileSlot,
     FormError,
-    Offer,
     all_forms,
     arguments,
     form,
+    safe_path,
 )
 
 SUBS = next(a for a in cli.parser()._actions if isinstance(a, argparse._SubParsersAction)).choices
@@ -48,12 +47,12 @@ def test_only_commands_this_library_has_are_listed():
 def test_every_file_a_command_takes_is_described(command):
     """An option for a file that OFFERED leaves out would let a person name any path."""
     files = OFFERED[command].files
-    dests = {a.dest for a in SUBS[command]._actions}
+    dests = {a.dest for a in SUBS[command]._actions} - set(OFFERED[command].hide)
     assert RESULTS not in dests  # a field's files are in a folder named after it
     for a in SUBS[command]._actions:
         said = f"{a.dest} {a.metavar} {a.help}".lower()
         words = r"\bpath\b(?! (atten|pen))|folder|\bfile|pdf\b|trace|database|toml"
-        if a.nargs != 0 and a.dest not in files and re.search(words, said):
+        if a.nargs != 0 and a.dest in dests - set(files) and re.search(words, said):
             assert a.dest in {"title", "format", "wavelength"}, a.dest
 
 
@@ -109,31 +108,37 @@ def test_a_missing_package_says_how_to_install_it(monkeypatch):
     assert form("budget").missing == ""
 
 
-def test_a_file_that_names_others_asks_for_them_beside_it(newer):
+def test_a_file_that_reads_others_says_so(newer):
     fields = {f.dest: f for f in form("hall-plan").fields}
-    assert list(fields) == ["hall", "hall_beside", "out", "target"]
+    assert list(fields) == ["hall", "out", "target", "workers"]
     assert fields["hall"].required
-    assert not fields["hall_beside"].required
-    assert fields["hall_beside"].kind == "files"
-    assert "rule file" in fields["hall_beside"].hint
-    up = {"hall": ["hall/hall.toml"], "hall_beside": ["hall/rules.toml"]}
-    got = arguments("hall-plan", {}, up)
-    assert got == ["hall-plan", "hall/hall.toml", "--out=results/layouts"]
+    assert fields["hall"].in_project
+    got = arguments("hall-plan", {"workers": "4", "example": "/x"}, {"hall": ["hall/hall.toml"]})
+    assert got == ["hall-plan", "hall/hall.toml", "--out=results/layouts", "--workers=4"]
 
 
-def test_the_app_says_how_many_processes_not_the_person(newer):
-    up = {"hall": ["hall/hall.toml"]}
-    got = arguments("hall-plan", {"workers": "99", "example": "/x"}, up, processes=4)
-    assert got[-1] == "--workers=4"
-    assert not any("99" in a or "/x" in a for a in got)
-    assert not any("workers" in a for a in arguments("hall-plan", {}, up))
-
-
-def test_files_beside_and_processes_are_about_options_that_are_there():
+def test_the_option_for_processes_is_one_the_command_has():
     for command in HERE:
-        offer: Offer = OFFERED[command]
-        dests = {a.dest for a in SUBS[command]._actions}
-        assert not offer.processes or offer.processes in dests
-    for offer in OFFERED.values():
-        assert set(offer.beside) <= set(offer.files)
-        assert all(isinstance(slot, FileSlot) for slot in offer.files.values())
+        name = OFFERED[command].processes
+        assert not name or name in {a.dest for a in SUBS[command]._actions}
+
+
+@pytest.mark.parametrize(
+    ("name", "path"),
+    [
+        ("/etc/passwd", "etc/passwd"),
+        ("a/../../b", "a/b"),
+        ("..\\..\\x", "x"),
+        ("NUL.pdf", "_NUL.pdf"),
+        ("Bldg [1] é.pdf", "Bldg [1] é.pdf"),
+        ("a\0b", "a_b"),
+        ("-o.pdf", "-o.pdf"),
+    ],
+)
+def test_file_names_stay_inside(name, path):
+    assert safe_path(name) == path
+
+
+def test_a_name_of_only_dots_is_refused():
+    with pytest.raises(FormError):
+        safe_path("../..")

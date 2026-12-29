@@ -12,6 +12,7 @@ left out. The app shows the forms, keeps the files and runs the command (``docs/
 """
 
 import argparse
+import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -26,13 +27,44 @@ class FormError(ValueError):
     """An answer on a form that its command can't take."""
 
 
+_RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)  # on Windows
+
+
+def safe_path(name: str) -> str:
+    """A browser's name for a file, as a path that stays inside the folder it is joined to.
+
+    Parameters
+    ----------
+    name
+        The name, with the folders above it when a folder was picked.
+
+    Returns
+    -------
+    str
+        The path, with forward slashes.
+
+    >>> safe_path("sets/Building 1.pdf"), safe_path("../../etc/passwd"), safe_path("C:\\\\a?.pdf")
+    ('sets/Building 1.pdf', 'etc/passwd', 'C_/a_.pdf')
+    """
+    parts = []
+    for part in re.split(r"[\\/]", name):
+        part = re.sub(r'[<>:"|?*\x00-\x1f]', "_", part).rstrip(". ")
+        if part:
+            parts.append(f"_{part}" if _RESERVED.fullmatch(part) else part)
+    if not parts:
+        raise FormError(f"{name!r} is not a file name")
+    return "/".join(parts)
+
+
 @dataclass(frozen=True, slots=True)
 class FileSlot:
     """An option that is a file. ``kind`` is ``file`` or ``files`` for what a command reads,
     ``folder`` for a folder of files it reads, and ``write`` for what it writes, which gets
     ``name`` in the results. ``on`` ticks a file that is written only if asked for, and
-    ``always`` is one the command is no use without. ``label`` and ``hint`` replace the
-    parser's words, which are about paths."""
+    ``always`` is one the command is no use without. ``in_project`` is a file that reads others
+    beside it, so a copy of it alone won't do: an app picks it from a project's folder, or puts
+    the others beside it. ``label`` and ``hint`` replace
+    the parser's words, which are about paths."""
 
     kind: str
     accept: str = ""
@@ -42,6 +74,7 @@ class FileSlot:
     label: str = ""
     hint: str = ""
     always: bool = False
+    in_project: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,9 +82,8 @@ class Offer:
     """A command the page may run: its title there, its files, the options left out because they
     are for scripts, the optional packages it needs, and ``hints`` in place of the parser's
     where those are about typing a command. ``areas`` are the options that take places on a sheet,
-    by the file whose sheets they are drawn on. ``beside`` are the files that name other files,
-    which the app puts in the same folder, with a hint about those. ``processes`` is the option for
-    how many processes to run, which the app sets and the form leaves out."""
+    by the file whose sheets they are drawn on, and ``defaults`` replace the parser's.
+    ``processes`` is the option for how many processes to run, which a shared server sets itself."""
 
     title: str
     files: Mapping[str, FileSlot] = field(default_factory=dict)
@@ -59,19 +91,86 @@ class Offer:
     needs: tuple[str, ...] = ()
     hints: Mapping[str, str] = field(default_factory=dict)
     areas: Mapping[str, str] = field(default_factory=dict)
-    beside: Mapping[str, str] = field(default_factory=dict)
+    defaults: Mapping[str, str] = field(default_factory=dict)
     processes: str = ""
 
 
 _PDF = ".pdf"
 _READS = ("pypdf",)
+_IFC = ("ifcopenshell",)
 _CROPS = ("pypdf", "pypdfium2", "PIL")
 # Which extra of ictdesign installs a package.
-_EXTRA = {"pypdf": "markups", "pypdfium2": "markups", "PIL": "markups", "reportlab": "pdf"}
+_EXTRA = {
+    "pypdf": "markups",
+    "pypdfium2": "markups",
+    "PIL": "markups",
+    "reportlab": "pdf",
+    "ifcopenshell": "ifc",
+}
 # Never on a form: the page shows text, and problems rather than exit codes.
 _SCRIPTS = ("help", "json", "quiet")
 
 OFFERED: dict[str, Offer] = {
+    "plan": Offer(
+        "Plan a data hall from a case",
+        {
+            "case": FileSlot(
+                "file",
+                ".toml",
+                label="Planning case",
+                hint="As the data hall planner's page takes it",
+            ),
+            "out": FileSlot("write", name="plan", always=True, label="Plan, options and drawings"),
+        },
+        hints={"pdf": "Also write the review set as one PDF"},
+    ),
+    "hall-brief": Offer(
+        "Start a hall's file",
+        {
+            "folder": FileSlot(
+                "write",
+                name="hall",
+                label="The hall's file and its rules",
+                hint="hall.toml and rules.toml, to lay out next",
+            ),
+        },
+        hints={
+            "door": "A door's wall and how far along it, as west 0.8 m. A hall needs one to be "
+            "laid out"
+        },
+    ),
+    "hall-plan": Offer(
+        "Lay out a hall",
+        {
+            "hall": FileSlot(
+                "file",
+                ".toml",
+                label="Hall file",
+                always=True,
+                in_project=True,
+                hint="hall.toml, with its rules and any building model beside it",
+            ),
+            "out": FileSlot(
+                "write",
+                name="layouts",
+                always=True,
+                label="Layouts and drawings",
+                hint="The best layouts, a plan of the first and its bill of cables",
+            ),
+        },
+        hide=("example",),
+        hints={
+            "target": "Also test which rule change would bring the first goal to this number",
+            "together": "With a target, the most rules to change at once",
+            "workers": "How many of this computer's cores to search with",
+            "model": "Also write the best layout's parts list (CSV) and building model (IFC)",
+            "assemblies": "Also write the schedule of cable assemblies, by fabric (PDF)",
+            "study": "Also write the file for a tray study, with the cables of these cabinets: "
+            "P01-* for pod 1, * for all",
+        },
+        defaults={"workers": str(os.process_cpu_count() or 1)},
+        processes="workers",
+    ),
     "markups": Offer(
         "Punch list from a marked-up PDF",
         {
@@ -193,29 +292,6 @@ OFFERED: dict[str, Offer] = {
         },
     ),
     "grid": Offer("List WDM channels"),
-    "hall-plan": Offer(
-        "Find the best layouts of a data hall",
-        {
-            "hall": FileSlot("file", ".toml", label="Hall file", always=True),
-            "out": FileSlot(
-                "write",
-                name="layouts",
-                always=True,
-                label="Layouts",
-                hint="Each layout, with a plan and the cables of the best",
-            ),
-        },
-        hide=("example",),
-        hints={
-            "model": "Also write the best layout's parts list (CSV) and building model (IFC), with "
-            "the cameras, access points and lights",
-            "assemblies": "Also write the schedule of cable assemblies, by fabric (PDF)",
-            "study": "Also write the best layout as the file tray-study reads, with the cables of "
-            "these cabinets: P01-* for pod 1, * for all",
-        },
-        beside={"hall": "The rule file, and any building model or fabric map it names"},
-        processes="workers",
-    ),
     "catalog": Offer(
         "Build a cable assembly catalog",
         {
@@ -250,6 +326,7 @@ class Field:
     on: bool = False
     missing: str = ""  # how to install what it needs, if that isn't installed
     drawn_on: str = ""
+    in_project: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,9 +338,6 @@ class Form:
     about: str
     fields: tuple[Field, ...]
     missing: str = ""
-
-
-BESIDE = "_beside"  # after the field of a file: the field of the files it names
 
 
 def _install(needs: Sequence[str]) -> str:
@@ -296,11 +370,11 @@ def _offered(command: str) -> tuple[Offer, list[argparse.Action]]:
     offer, commands = OFFERED[command], _commands()
     if command not in commands:
         raise FormError(f"this version of ictdesign has no {command!r}")
-    left_out = (*_SCRIPTS, *offer.hide, offer.processes)
+    actions = commands[command]._actions
     return offer, [
         a
-        for a in commands[command]._actions
-        if a.dest not in left_out and not a.dest.startswith("fail_on_")
+        for a in actions
+        if a.dest not in (*_SCRIPTS, *offer.hide) and not a.dest.startswith("fail_on_")
     ]
 
 
@@ -311,7 +385,11 @@ def _required(a: argparse.Action, slot: FileSlot | None = None) -> bool:
 
 
 def _field(
-    a: argparse.Action, slot: FileSlot | None, own_hint: str = "", drawn_on: str = ""
+    a: argparse.Action,
+    slot: FileSlot | None,
+    own_hint: str = "",
+    drawn_on: str = "",
+    own_default: str = "",
 ) -> Field:
     label, hint, required = _words(a.dest), own_hint or _hint(a.help or ""), _required(a, slot)
     if slot:
@@ -324,10 +402,11 @@ def _field(
             accept=slot.accept,
             on=slot.on or required,
             missing=_install(slot.needs),
+            in_project=slot.in_project,
         )
     if a.nargs == 0:
         return Field(a.dest, label, "check", hint)
-    default = "" if a.default in (None, [], "") else str(a.default)
+    default = own_default or ("" if a.default in (None, [], "") else str(a.default))
     if a.choices is not None:
         return Field(
             a.dest, label, "choice", hint, required, default, tuple(str(c) for c in a.choices)
@@ -355,14 +434,17 @@ def form(command: str) -> Form:
     """
     offer, actions = _offered(command)
     about = _commands()[command].description or ""
-    fields = []
-    for a in actions:
-        hint, drawn_on = offer.hints.get(a.dest, ""), offer.areas.get(a.dest, "")
-        fields.append(_field(a, offer.files.get(a.dest), hint, drawn_on))
-        if a.dest in offer.beside:
-            named = offer.beside[a.dest]
-            fields.append(Field(a.dest + BESIDE, "Files it names", "files", named))
-    return Form(command, offer.title, about, tuple(fields), _install(offer.needs))
+    fields = tuple(
+        _field(
+            a,
+            offer.files.get(a.dest),
+            offer.hints.get(a.dest, ""),
+            offer.areas.get(a.dest, ""),
+            offer.defaults.get(a.dest, ""),
+        )
+        for a in actions
+    )
+    return Form(command, offer.title, about, fields, _install(offer.needs))
 
 
 def all_forms() -> list[Form]:
@@ -415,10 +497,7 @@ def _given(
 
 
 def arguments(
-    command: str,
-    answers: Mapping[str, Any],
-    uploads: Mapping[str, Sequence[str]] | None = None,
-    processes: int = 1,
+    command: str, answers: Mapping[str, Any], uploads: Mapping[str, Sequence[str]] | None = None
 ) -> list[str]:
     """The arguments that run a command as its form was answered.
 
@@ -432,10 +511,7 @@ def arguments(
     answers
         The answers by field: text, or true for a box that is ticked.
     uploads
-        The files given for each field, as paths in the job's folder or whole paths. The ones
-        a file names are left out, because the command finds them beside it.
-    processes
-        How many processes the command may run, if it can run more than one.
+        The files given for each field, as paths in the job's folder or whole paths.
 
     Returns
     -------
@@ -462,13 +538,10 @@ def arguments(
             options += [a.option_strings[-1], *values] if values else []
         else:
             options += [f"{a.option_strings[-1]}={v}" for v in values]
-    if offer.processes and processes > 1:
-        options.append(f"--{offer.processes}={processes}")
     return [command, *positional, *options]
 
 
 __all__ = [
-    "BESIDE",
     "OFFERED",
     "RESULTS",
     "Field",
@@ -479,4 +552,5 @@ __all__ = [
     "all_forms",
     "arguments",
     "form",
+    "safe_path",
 ]
