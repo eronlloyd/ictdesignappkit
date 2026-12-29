@@ -11,6 +11,7 @@ It holds two apps, so a site can install the first without the second:
 | --- | --- |
 | `ictdesignappkit.ui` | Base layout, templates, static files, template tags, middleware. No models |
 | `ictdesignappkit.accounts` | People who sign in with their email address, and the pages for it. Needs a database: see [accounts](docs/accounts.md) |
+| `ictdesignappkit.commands` | Web forms for the commands of `ictutils`, for an app that runs them: see [commands](docs/commands.md) |
 
 Interactive UI is HTMX-first: server-rendered HTML that HTMX updates, plus the minimum plain
 JavaScript where a gesture needs it. Drawings come from the library; the kit and the sites add
