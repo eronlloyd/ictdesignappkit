@@ -1,5 +1,6 @@
 """Signing in and out, and changing a password or choosing a new one by email. A site
-includes these where it wants them: ``path("accounts/", include("ictdesignappkit.accounts.urls"))``."""
+includes these where it wants them:
+``path("accounts/", include("ictdesignappkit.accounts.urls"))``."""
 
 from django.conf import settings
 from django.contrib.auth import views
