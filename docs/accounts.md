@@ -72,9 +72,25 @@ Then include the pages in the `urlpatterns` of the site's `urls.py`, as
 | `accounts/logout/`, by POST only | `accounts:logout` |
 | `accounts/password/` | `accounts:password` |
 | `accounts/password/done/` | `accounts:password_done` |
+| `accounts/forgot/`, with `ACCOUNTS_PASSWORD_EMAIL` | `accounts:forgot` |
 
 To give a page the site's own look, put a template of the same name, such as
 `ictdesignappkit/accounts/login.html`, in one of the site's template `DIRS`.
+
+## A new password by email
+
+Set `ACCOUNTS_PASSWORD_EMAIL = True` once the site can send email. The sign-in page then has a link for
+someone who forgot their password, and they get an email with a link to choose a new one.
+
+- **Send in the background.** Give Django a mailer that only puts the email in a queue. Otherwise the page
+  takes longer for an address that has an account, which tells a stranger that it does.
+- **The page always says the same**, whether or not there is an account.
+- **An administrator gets no link**, so that whoever runs the company's email can't take over the site.
+  `python manage.py changepassword` on the server does it, or another superuser. Someone who has no
+  password here, as they sign in with their company's account, gets none either.
+- **One link in five minutes** is sent to an address.
+- **A link works once**, and for as long as Django's `PASSWORD_RESET_TIMEOUT` says: three days, unless
+  the site sets less.
 
 ## A company's own accounts
 
@@ -135,5 +151,5 @@ is `ictdesignappkit/accounts/refused.html`. The sign-in page gets `company_name`
 
 - **Nothing slows down someone who guesses passwords.** Until the kit does, put a rate limit on
   `accounts/login/` in the proxy in front of the site.
-- Password reset by email, and groups that come from the company's provider. Both are tracked in
+- Groups that come from the company's provider, tracked in
   [ictdesigntools#80](https://github.com/eronlloyd/ictdesigntools/issues/80).

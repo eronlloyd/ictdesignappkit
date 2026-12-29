@@ -45,5 +45,6 @@ TEMPLATES = [
         },
     }
 ]
+MAILERS = {"default": {}}  # the tests put email in django.core.mail.outbox
 STATIC_URL = "/static/"
 USE_TZ = True

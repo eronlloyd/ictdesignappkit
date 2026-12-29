@@ -1,0 +1,11 @@
+{% extends "ictdesignappkit/base.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block content %}
+  <h1>Choose a new password</h1>
+  <p>We send a link to your email address. It opens a page where you choose a new password.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Send the link</button>
+  </form>
+{% endblock %}
