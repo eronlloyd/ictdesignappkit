@@ -1,10 +1,13 @@
 """People who sign in (``ictdesignappkit.accounts``)."""
 
+import re
 from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core import mail
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
@@ -190,3 +193,59 @@ def test_only_a_superuser_decides_who_is_an_administrator(client, sam):
         kept = people[person.email]
         assert (kept.last_name, kept.is_superuser) == ("", person is boss)
         assert kept.check_password(PASSWORD)
+
+
+@pytest.fixture
+def by_email(settings):
+    settings.ACCOUNTS_PASSWORD_EMAIL = True
+    cache.clear()
+
+
+def ask(client, email):
+    return client.post("/accounts/forgot/", {"email": email}, follow=True).content.decode()
+
+
+def test_a_site_that_sends_no_email_offers_no_new_password(client):
+    assert "Forgot" not in client.get("/accounts/login/").content.decode()
+    for page in ("", "sent/", "done/", "a/b/"):
+        assert client.get(f"/accounts/forgot/{page}").status_code == 404
+
+
+def test_someone_chooses_a_new_password_by_email(client, sam, by_email):
+    assert 'href="/accounts/forgot/"' in client.get("/accounts/login/").content.decode()
+    assert "on its way" in ask(client, "SAM@example.com")
+    (sent,) = mail.outbox
+    assert (sent.to, sent.subject) == (["sam@example.com"], "Choose a new password for testserver")
+    link = re.search(r"http://testserver(/accounts/forgot/\S+)", sent.body)[1]
+    page = client.get(link, follow=True)
+    new = {"new_password1": "another long password", "new_password2": "another long password"}
+    done = client.post(page.request["PATH_INFO"], new, follow=True).content.decode()
+    assert "Password changed" in done
+    assert sign_in(client, password="another long password").status_code == 302  # noqa: S106 (tests only)
+    assert "used already" in client.get(link, follow=True).content.decode()
+
+
+def test_a_site_that_asks_everyone_to_sign_in_leaves_these_pages_open(client, by_email, settings):
+    settings.MIDDLEWARE = [
+        *settings.MIDDLEWARE,
+        "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    ]
+    for page in ("", "sent/", "done/", "a/b/"):
+        assert client.get(f"/accounts/forgot/{page}").status_code == 200
+
+
+def test_nobody_else_gets_a_link_and_the_page_does_not_say_so(client, sam, by_email):
+    User.objects.create_user("boss@example.com", PASSWORD, is_staff=True)
+    User.objects.create_user("root@example.com", PASSWORD, is_superuser=True)
+    User.objects.create_user("gone@example.com", PASSWORD, is_active=False)
+    User.objects.create_user("company@example.com")
+    said = {ask(client, f"{who}@example.com") for who in ("boss", "root", "gone", "company", "no")}
+    assert not mail.outbox
+    assert said == {ask(client, "sam@example.com")}
+    assert len(mail.outbox) == 1
+
+
+def test_a_mailbox_cannot_be_filled(client, sam, by_email):
+    for _ in range(3):
+        ask(client, "sam@example.com")
+    assert len(mail.outbox) == 1

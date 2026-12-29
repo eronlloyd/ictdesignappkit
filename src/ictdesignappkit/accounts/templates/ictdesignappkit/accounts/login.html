@@ -10,4 +10,5 @@
     {{ form.as_div }}
     <button type="submit">Sign in</button>
   </form>
+  {% if can_reset %}<p><a href="{% url 'accounts:forgot' %}">Forgot your password?</a></p>{% endif %}
 {% endblock %}

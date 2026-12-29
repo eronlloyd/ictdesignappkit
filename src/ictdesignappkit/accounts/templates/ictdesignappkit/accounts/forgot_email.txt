@@ -1,0 +1,6 @@
+{% autoescape off %}Someone asked for a new password for {{ email }} at {{ site_name }}. To choose one, open this link:
+
+{{ protocol }}://{{ domain }}{% url 'accounts:forgot_new' uidb64=uid token=token %}
+
+It works once. If it wasn't you, do nothing: your password stays as it is.
+{% endautoescape %}

@@ -1,0 +1,6 @@
+{% extends "ictdesignappkit/base.html" %}
+{% block title %}Password changed{% endblock %}
+{% block content %}
+  <h1>Password changed</h1>
+  <p>Anywhere you were signed in, you have been signed out. <a href="{% url 'accounts:login' %}">Sign in</a></p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "ictdesignappkit/base.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block content %}
+  <h1>Choose a new password</h1>
+  {% if validlink %}<form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Set the password</button>
+  </form>
+  {% else %}<p>This link was used already, or is too old. <a href="{% url 'accounts:forgot' %}">Ask for a new one</a>.</p>{% endif %}
+{% endblock %}
