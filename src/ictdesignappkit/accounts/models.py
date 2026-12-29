@@ -111,3 +111,24 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs) -> None:
         self.email = self.email.lower()
         super().save(*args, **kwargs)
+
+
+class Identity(models.Model):
+    """Who a person is at their company's sign-in provider (``ictdesignappkit.accounts.company``).
+    The provider's own id for them stays the same when their name or address changes."""
+
+    user = models.ForeignKey(User, models.CASCADE, related_name="identities")
+    issuer = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255)
+    linked_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        verbose_name = "company account"
+        constraints = (
+            models.UniqueConstraint(
+                fields=("issuer", "subject"), name="appkit_accounts_identity_once"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.subject} at {self.issuer}"

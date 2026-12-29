@@ -25,6 +25,7 @@ classifiers = [
 
 [project.optional-dependencies]
 access = ["pyjwt[crypto]>=2.10"]  # ictdesignappkit.access: sign-in with Cloudflare Access
+company = ["authlib>=1.10", "requests>=2.32"]  # ictdesignappkit.accounts.company: OpenID Connect
 accounts = ["argon2-cffi>=23.1"]  # the password hashing docs/accounts.md sets up
 
 [project.urls]
@@ -38,6 +39,8 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "argon2-cffi>=23.1",
+    "authlib>=1.10",
+    "requests>=2.32",
     "pyjwt[crypto]>=2.10",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",

@@ -1,0 +1,7 @@
+{% extends "ictdesignappkit/base.html" %}
+{% block title %}Not signed in{% endblock %}
+{% block content %}
+  <h1>Not signed in</h1>
+  <p>{{ why }}</p>
+  <p><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+{% endblock %}

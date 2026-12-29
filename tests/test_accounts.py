@@ -149,7 +149,8 @@ def test_an_administrator_adds_and_changes_people(client, sam):
     assert lee.check_password(PASSWORD)
     page = f"/admin/appkit_accounts/user/{lee.pk}/change/"
     assert client.get(page).status_code == 200
-    client.post(page, {"email": "lee@example.com", "last_name": "Kay"})  # "active" left unticked
+    none = {"identities-TOTAL_FORMS": "0", "identities-INITIAL_FORMS": "0"}
+    client.post(page, {"email": "lee@example.com", "last_name": "Kay", **none})  # not "active"
     lee.refresh_from_db()
     assert lee.get_full_name() == "Kay"
     assert not lee.is_active
