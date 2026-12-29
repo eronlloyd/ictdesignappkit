@@ -4,6 +4,7 @@ includes these where it wants them:
 
 from django.conf import settings
 from django.contrib.auth import views
+from django.contrib.auth.decorators import login_not_required
 from django.http import Http404
 from django.urls import path, reverse_lazy
 
@@ -33,6 +34,7 @@ def resets_by_email() -> bool:
 class ByEmail:
     """A page that is there only if the site can send email."""
 
+    @login_not_required  # Django marks its own dispatch, which this one hides
     def dispatch(self, *args, **kwargs):
         if not resets_by_email():
             raise Http404

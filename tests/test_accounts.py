@@ -225,6 +225,15 @@ def test_someone_chooses_a_new_password_by_email(client, sam, by_email):
     assert "used already" in client.get(link, follow=True).content.decode()
 
 
+def test_a_site_that_asks_everyone_to_sign_in_leaves_these_pages_open(client, by_email, settings):
+    settings.MIDDLEWARE = [
+        *settings.MIDDLEWARE,
+        "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    ]
+    for page in ("", "sent/", "done/", "a/b/"):
+        assert client.get(f"/accounts/forgot/{page}").status_code == 200
+
+
 def test_nobody_else_gets_a_link_and_the_page_does_not_say_so(client, sam, by_email):
     User.objects.create_user("boss@example.com", PASSWORD, is_staff=True)
     User.objects.create_user("root@example.com", PASSWORD, is_superuser=True)
