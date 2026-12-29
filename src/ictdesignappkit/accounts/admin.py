@@ -4,7 +4,18 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .forms import AddPersonForm, ChangePersonForm
-from .models import User
+from .models import Identity, User
+
+
+class IdentityInline(admin.TabularInline):
+    """Remove one to let the person's next sign-in link their account again."""
+
+    model = Identity
+    extra = 0
+    readonly_fields = ("issuer", "subject", "linked_at")
+
+    def has_add_permission(self, request, obj=None) -> bool:
+        return False
 
 
 @admin.register(User)
@@ -34,6 +45,10 @@ class PersonAdmin(UserAdmin):
         ("Access", {"fields": ("is_active", "is_staff", "is_superuser", "groups")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
+
+    def get_inlines(self, request, obj):
+        return [IdentityInline] if obj else []  # a new person has none
+
     add_fieldsets = (
         (
             None,

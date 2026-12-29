@@ -76,6 +76,42 @@ Then include the pages in the `urlpatterns` of the site's `urls.py`, as
 To give a page the site's own look, put a template of the same name, such as
 `ictdesignappkit/accounts/login.html`, in one of the site's template `DIRS`.
 
+## A company's own accounts
+
+People can also sign in with the accounts they have at work, through a provider that speaks OpenID
+Connect, such as Microsoft Entra, Okta, Google Workspace or Keycloak. Install the kit's `company` extra
+as well, `ictdesignappkit[accounts,company]`, and say who the provider is:
+
+```python
+ACCOUNTS_COMPANY = {
+    "name": "Acme",
+    "issuer": "https://id.example.com/acme",
+    "client_id": "from the provider",
+    "client_secret": "from the provider, and kept out of the code",
+}
+```
+
+At the provider, register the site as a web application whose redirect address is
+`https://` + the site's name + `/accounts/company/done/`. The sign-in page then has a link to it, above
+the form for a password.
+
+- **`issuer` is the provider's exact name for itself**, down to a slash at the end. It is `issuer` on
+  its page `.well-known/openid-configuration`. With Entra, use the address with your tenant's id, never
+  `common` or `organizations`, which would let in every company's people.
+- **A person is known by the provider's id for them**, not by an email address, which can be given to
+  someone else. The first time someone comes, their address finds the account an administrator made, or
+  makes a new one. `"add_people": False` turns making new ones off.
+- **The provider has to vouch for the address** with `email_verified`. Entra doesn't send that. If
+  only your company's administrators can set the addresses there, `"trust_email": True` goes without.
+- **An administrator always signs in with a password.** Otherwise whoever runs the provider could take
+  over the site. It is also the way in when the provider is down.
+- **A session lasts 12 hours**, or `"session_hours"`. Someone taken off at the provider can go on until
+  then, so make them inactive here too if it is urgent.
+- **Signing out ends the session here**, not the one at the provider.
+
+The pages are `accounts:company` and `accounts:company_done`. A page that says why someone can't come in
+is `ictdesignappkit/accounts/refused.html`. The sign-in page gets `company_name` and `company_url`.
+
 ## People
 
 - **An email address is one account**, however it is typed: it is kept in lower case, and the database
@@ -96,5 +132,5 @@ To give a page the site's own look, put a template of the same name, such as
 
 - **Nothing slows down someone who guesses passwords.** Until the kit does, put a rate limit on
   `accounts/login/` in the proxy in front of the site.
-- Password reset by email, and sign-in through a company's own identity provider. Both are tracked in
+- Password reset by email, and groups that come from the company's provider. Both are tracked in
   [ictdesigntools#80](https://github.com/eronlloyd/ictdesigntools/issues/80).
