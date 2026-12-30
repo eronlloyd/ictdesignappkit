@@ -18,7 +18,8 @@ Interactive UI is HTMX-first: server-rendered HTML that HTMX updates, plus the m
 JavaScript where a gesture needs it. Drawings come from the library; the kit and the sites add
 interaction and keep state. See [architecture](docs/architecture.md), the
 [live text editor](docs/live-text.md) that the text-first tools share, the
-[room scheduler](docs/scheduler.md) and [sign-in with Cloudflare Access](docs/access.md).
+[room scheduler](docs/scheduler.md), the
+[player](docs/player.md) for animated drawings and [sign-in with Cloudflare Access](docs/access.md).
 
 Status: an early skeleton (0.1.0.dev0). The shared parts move here from the tools site in small
 pull requests, tracked in [ictdesigntools#79](https://github.com/eronlloyd/ictdesigntools/issues/79).

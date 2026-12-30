@@ -5,6 +5,7 @@ from importlib import metadata
 from django import template
 
 from ..live import marks
+from ..player import steps as player_steps
 
 register = template.Library()
 
@@ -25,3 +26,9 @@ def library_version() -> str:
 def live_problems(problems) -> dict:
     """The live text editor's problem list, each problem's words underlined."""
     return {"marks": marks(problems or ())}
+
+
+@register.inclusion_tag("ictdesignappkit/player/player.html")
+def player(src, steps, label, moments=(), stops=False) -> dict:
+    """Controls for the animated drawing at ``src``, step by step."""
+    return {"src": src, "steps": player_steps(steps, moments), "label": label, "stops": stops}
