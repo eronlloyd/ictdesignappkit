@@ -67,3 +67,21 @@ def test_its_files_ship_and_keep_to_a_strict_content_policy():
     assert finders.find("ictdesignappkit/css/player.css")
     assert "style=" not in shown()
     assert "onclick" not in shown()
+
+
+def test_a_step_names_the_documents_it_rests_on():
+    @dataclass
+    class Cite:
+        reference: str
+        clause: str = ""
+
+    told = [{"name": "room", "end_s": 1, "cites": [Cite("TIA-569", "6.3"), Cite("TIA-942")]}]
+    assert steps(told)[0].cites == ("TIA-569, 6.3", "TIA-942")
+    assert "room <cite>(TIA-569, 6.3; TIA-942)</cite></li>" in shown(story=told)
+    assert "<cite>" not in shown()
+
+
+def test_a_part_can_be_typed_as_well_as_clicked():
+    html = shown()
+    assert '<div class="player-part" hidden>' in html  # until the script knows the parts
+    assert '<label>Part <input name="part"' in html

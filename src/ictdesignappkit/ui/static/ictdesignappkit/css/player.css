@@ -11,4 +11,11 @@
 .player-controls input[type="range"] { flex: 1 1 10rem; min-width: 8rem; }
 .player-steps { margin: 0; padding-inline-start: 1.5rem; }
 .player-steps [aria-current] { font-weight: 600; }
+.player-steps cite, .player-caption cite { font-style: normal; opacity: 0.75; }
+.player-part { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
+.player-part input { min-width: 16rem; max-width: 100%; box-sizing: border-box; }
+.player-part dl { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; }
+.player-part dl div { display: flex; gap: 0.35rem; }
+.player-part dt { opacity: 0.75; }
+.player-part dd { margin: 0; font-weight: 600; }
 .player:not(.is-ready) .player-caption { display: none; }

@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const NS = "http://www.w3.org/2000/svg";
+  let made = 0;  // players on the page, to give each list of parts an id
+  const words = (key) => key.replace(/[A-Z]/g, (m) => ` ${m.toLowerCase()}`).replace(/[_-]/g, " ");
   const LAST = 0.01;  // seconds before a step's end, when what it added is still there
 
   class Player extends HTMLElement {
@@ -56,13 +59,71 @@
       }
       sheet.insertRule("svg { display: block; width: 100%; height: auto; }", sheet.cssRules.length);
       const root = this.stage.attachShadow({ mode: "open" });
+      sheet.insertRule(".player-mark { fill: none; stroke: #c2410c; stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }", sheet.cssRules.length);
       root.adoptedStyleSheets = [sheet];
       root.append(document.adoptNode(drawn));
       this.moves = root.getAnimations();
       this.moves.forEach((a) => a.pause());
       this.controls.hidden = false;
+      this.offer(root);
       this.classList.add("is-ready");
       this.seek(0);
+    }
+
+    // --- its parts: click one, or type its name, to read what the drawing says about it ---
+    offer(root) {
+      this.root = root;
+      this.panel = this.querySelector(".player-part");
+      const ids = [...new Set([...root.querySelectorAll("[data-id]")].map((el) => el.dataset.id))];
+      if (!ids.length) return;
+      const list = this.panel.querySelector("datalist"), input = this.panel.querySelector("input");
+      made += 1;
+      list.id = `player-parts-${made}`;
+      list.replaceChildren(...ids.map((id) => Object.assign(document.createElement("option"), { value: id })));
+      input.setAttribute("list", list.id);
+      input.addEventListener("input", () => this.pick(input.value ? this.named(input.value) : null, true));
+      this.stage.addEventListener("click", (event) => {
+        // What is under the pointer and can be seen now: a part that is yet to come is no answer.
+        const under = root.elementsFromPoint(event.clientX, event.clientY).map((el) => el.closest("[data-id]"));
+        this.pick(under.find((el) => el && this.seen(el)) || null);
+      });
+      this.panel.hidden = false;
+    }
+
+    seen(el) { return el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }
+
+    named(id) {
+      const found = [...this.root.querySelectorAll(`[data-id="${CSS.escape(id)}"]`)];
+      return found.find((el) => this.seen(el)) || found[0] || null;
+    }
+
+    pick(el, typed = false) {
+      this.root.querySelectorAll(".player-mark").forEach((m) => m.remove());
+      const told = this.panel.querySelector("[aria-live]"), input = this.panel.querySelector("input");
+      told.replaceChildren();
+      if (!typed) input.value = el ? el.dataset.id : "";
+      if (!el) return;
+      this.pause();
+      const { id, kind = "", ifcGuid, ...data } = el.dataset;
+      const title = [...el.children].find((c) => c.localName === "title");
+      const rows = Object.entries({ ...(title && { name: title.textContent }), ...(kind && { kind: words(kind) }), ...data });
+      const list = document.createElement("dl");
+      for (const [key, value] of rows) {
+        const row = document.createElement("div");
+        row.append(Object.assign(document.createElement("dt"), { textContent: words(key) }),
+          Object.assign(document.createElement("dd"), { textContent: value }));
+        list.append(row);
+      }
+      told.append(list);
+      const box = el.getBBox(), mark = document.createElementNS(NS, "rect");
+      for (const k of ["x", "y", "width", "height"]) mark.setAttribute(k, box[k]);
+      mark.setAttribute("class", "player-mark");
+      if (el.localName === "g") el.append(mark);
+      else {
+        if (el.hasAttribute("transform")) mark.setAttribute("transform", el.getAttribute("transform"));
+        el.after(mark);
+      }
+      this.dispatchEvent(new CustomEvent("player:part", { bubbles: true, detail: { id, kind, data: { ...data } } }));
     }
 
     at() {  // the number of the step that plays now

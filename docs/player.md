@@ -16,7 +16,7 @@ or on, a slider, speed, and a stop after each step for a class that wants to tal
 | Argument | Default | What it is |
 | --- | --- | --- |
 | `src` | | The address of the animated SVG, on the page's own site |
-| `steps` | | The steps in order, each with a `name` and a `caption` |
+| `steps` | | The steps in order, each with a `name`, a `caption` and what it `cites` |
 | `label` | | What the animation shows, for a person who can't see it |
 | `moments` | none | When each step plays, if the steps don't say |
 | `stops` | `False` | Whether **Stop after each step** starts ticked |
@@ -42,6 +42,19 @@ for s in steps(story):
 ```text
 Start with the room 2.7
 Then the racks 6.0
+```
+
+## Reading a part
+
+Click a part of the drawing, or type its name, and the player stops, marks the part and shows what
+the drawing says about it: its kind and its data. A part that is yet to come can't be clicked. A
+step's documents and clauses follow its caption.
+
+The field is named `part`, and the player sends a `player:part` event with the part's `id`, `kind`
+and `data`. So a page can say more about it with HTMX alone:
+
+```django
+<div hx-get="/part/" hx-trigger="player:part from:body" hx-include="[name=part]"></div>
 ```
 
 ## How it behaves
