@@ -112,7 +112,8 @@ def test_questions_come_in_the_order_of_the_steps_without_their_answers():
 
 def test_a_question_goes_to_the_server_and_its_answer_stays_there():
     asked = [{**ASK, "among": "rack"}]
-    html = shown("questions=asked check='/check/'", **{"asked": asked, "csrf_token": "abc"})
+    page = {"asked": asked, "csrf_token": "abc"}
+    html = shown("questions=asked check='/check/'", **page)
     assert 'hx-post="/check/"' in html
     assert 'action="/check/"' in html  # without HTMX
     assert 'data-step="racks" data-among="rack" hidden' in html
