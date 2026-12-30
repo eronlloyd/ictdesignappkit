@@ -1,0 +1,18 @@
+{% load l10n %}<ict-player class="player"{% if not steps %} hidden{% endif %}>
+  <div class="player-stage" role="img" aria-label="{{ label }}"><img src="{{ src }}" alt=""></div>
+  <p class="player-caption" aria-live="polite"></p>
+  <div class="player-controls" role="group" aria-label="Play: {{ label }}" hidden>
+    <button type="button" data-do="back">Previous step</button>
+    <button type="button" data-do="play">Play</button>
+    <button type="button" data-do="next">Next step</button>
+    <input type="range" min="0" max="0" step="0.1" value="0" aria-label="Moment">
+    <label>Speed <select>
+      <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+    </select></label>
+    <label><input type="checkbox"{% if stops %} checked{% endif %}> Stop after each step</label>
+  </div>
+  <ol class="player-steps">
+    {% for s in steps %}<li data-from="{{ s.start_s|unlocalize }}" data-to="{{ s.end_s|unlocalize }}" data-name="{{ s.name }}">{{ s.caption|default:s.name }}</li>
+    {% endfor %}
+  </ol>
+</ict-player>

@@ -1,0 +1,139 @@
+/* <ict-player>: controls for an animated drawing from the library, step by step. The page has the
+ * drawing as an image and its steps as a list, which is all there is without this script. As an
+ * element of its own it also starts when HTMX puts one on the page. */
+(function () {
+  "use strict";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const LAST = 0.01;  // seconds before a step's end, when what it added is still there
+
+  class Player extends HTMLElement {
+    connectedCallback() {
+      if (this.stage) return;
+      const find = (what) => this.querySelector(what);
+      this.stage = find(".player-stage");
+      this.controls = find(".player-controls");
+      this.caption = find(".player-caption");
+      this.slider = find("input[type=range]");
+      this.playing = find("[data-do=play]");
+      this.steps = [...this.querySelectorAll(".player-steps li")].map((item) => ({
+        item, from: Number(item.dataset.from), to: Number(item.dataset.to),
+      }));
+      if (!this.steps.length) return;
+      this.now = 0;
+      this.lasts = this.steps.at(-1).to;
+      this.slider.max = this.lasts;
+      this.controls.addEventListener("click", (event) => {
+        const act = event.target.closest("[data-do]");
+        if (act) this[act.dataset.do]();
+      });
+      this.slider.addEventListener("input", () => {  // in tenths, so its last may be just before the end
+        const to = Number(this.slider.value);
+        this.pause();
+        this.seek(this.lasts - to < 0.1 ? this.lasts : to);
+      });
+      find("select").addEventListener("change", () => { if (this.running) this.play(true); });
+      this.load();
+    }
+
+    disconnectedCallback() { this.pause(); }
+
+    async load() {
+      const answer = await fetch(this.stage.querySelector("img").src).catch(() => null);
+      if (!answer || !answer.ok) return;  // the image stays, and plays by itself
+      const drawn = new DOMParser().parseFromString(await answer.text(), "image/svg+xml").documentElement;
+      if (drawn.localName !== "svg") return;
+      // In a shadow root, its styles and ids are its own, however many drawings are on the page.
+      const styles = [...drawn.querySelectorAll("style")], sheet = new CSSStyleSheet();
+      sheet.replaceSync(styles.map((s) => s.textContent).join("\n"));
+      styles.forEach((s) => s.remove());
+      // It never moves by itself here, so that it can also be stepped through without motion.
+      for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
+        const rule = sheet.cssRules[i];
+        if (!(rule instanceof CSSMediaRule) || !rule.conditionText.includes("prefers-reduced-motion")) continue;
+        const inside = rule.conditionText.includes("no-preference") ? [...rule.cssRules].map((r) => r.cssText) : [];
+        sheet.deleteRule(i);
+        inside.forEach((text, n) => sheet.insertRule(text, i + n));
+      }
+      sheet.insertRule("svg { display: block; width: 100%; height: auto; }", sheet.cssRules.length);
+      const root = this.stage.attachShadow({ mode: "open" });
+      root.adoptedStyleSheets = [sheet];
+      root.append(document.adoptNode(drawn));
+      this.moves = root.getAnimations();
+      this.moves.forEach((a) => a.pause());
+      this.controls.hidden = false;
+      this.classList.add("is-ready");
+      this.seek(0);
+    }
+
+    at() {  // the number of the step that plays now
+      const found = this.steps.findIndex((s) => this.now < s.to);
+      return found < 0 ? this.steps.length - 1 : found;
+    }
+
+    seek(to) {
+      this.now = Math.min(Math.max(to, 0), this.lasts);
+      const at = Math.min(this.now, this.lasts - LAST) * 1000;
+      this.moves.forEach((a) => { a.currentTime = at; });
+      this.slider.value = this.now;
+      const n = this.at();
+      if (n === this.shown) return;
+      this.shown = n;
+      const { item } = this.steps[n], { name } = item.dataset;
+      this.steps.forEach((s) => s.item.toggleAttribute("aria-current", false));
+      item.setAttribute("aria-current", "step");
+      this.caption.textContent = item.textContent;
+      this.slider.setAttribute("aria-valuetext", `Step ${n + 1} of ${this.steps.length}`);
+      this.dispatchEvent(new CustomEvent("player:step", { bubbles: true, detail: { step: n, name } }));
+    }
+
+    pause() {
+      cancelAnimationFrame(this.frame);
+      clearTimeout(this.timer);
+      this.running = false;
+      if (this.playing) this.playing.textContent = "Play";
+    }
+
+    play(again = false) {
+      if (this.running && !again) { this.pause(); return; }
+      this.pause();
+      if (this.now >= this.lasts - LAST) this.seek(0);
+      // A step that is over but for its last moment is done with: go on to the next one.
+      if (this.steps[this.at()].to - this.now <= LAST * 1.5) this.seek(this.steps[this.at()].to);
+      this.running = true;
+      this.playing.textContent = "Pause";
+      const speed = Number(this.querySelector("select").value);
+      if (calm.matches) { this.cut(speed); return; }
+      let last = performance.now();
+      const next = (t) => {
+        if (!this.running) return;
+        const { to } = this.steps[this.at()], stops = this.querySelector("[type=checkbox]").checked;
+        const now = this.now + Math.max(t - last, 0) / 1000 * speed;
+        last = t;
+        if (now >= to && (stops || to >= this.lasts)) { this.seek(to - LAST); this.pause(); return; }
+        this.seek(now);
+        this.frame = requestAnimationFrame(next);
+      };
+      this.frame = requestAnimationFrame(next);
+    }
+
+    cut(speed) {  // with less motion asked for: each step as it ends, for as long as it takes
+      const n = this.at(), { from, to } = this.steps[n];
+      this.seek(to - LAST);
+      if (n === this.steps.length - 1 || this.querySelector("[type=checkbox]").checked) { this.pause(); return; }
+      this.timer = setTimeout(() => { this.seek(to); this.cut(speed); }, (to - from) * 1000 / speed);
+    }
+
+    go(n) {  // while it plays, from the start of a step; otherwise to what the step comes to
+      const step = this.steps[Math.min(Math.max(n, 0), this.steps.length - 1)];
+      const playing = this.running;
+      this.pause();
+      this.seek(playing ? step.from : step.to - LAST);
+      if (playing) this.play();
+    }
+
+    next() { this.go(this.at() + (this.running || this.now > 0 ? 1 : 0)); }
+    back() { this.go(this.at() - 1); }
+  }
+
+  if (!customElements.get("ict-player")) customElements.define("ict-player", Player);
+})();

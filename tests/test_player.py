@@ -1,0 +1,69 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from django.contrib.staticfiles import finders
+from django.template import Context, Template
+
+from ictdesignappkit.ui.player import Step, steps
+
+STORY = [
+    {"name": "room", "caption": "The <empty> room", "start_s": 0, "end_s": 2.5},
+    {"name": "racks", "start_s": 2.5, "end_s": 1234.5},
+]
+
+
+def shown(more="", **context):
+    page = "{% load appkit %}{% player '/hall.svg' story 'The hall' " + more + " %}"
+    return Template(page).render(Context({"story": STORY, **context}))
+
+
+def test_steps_from_dicts_or_the_librarys_objects():
+    @dataclass
+    class Told:
+        name: str
+        caption: str | None = None
+
+    @dataclass
+    class Moment:
+        step: str
+        start_s: float
+        end_s: float
+
+    assert steps(STORY)[0] == Step("room", "The <empty> room", 0.0, 2.5)
+    assert steps([Told("room")], [Moment("room", 0, 2)]) == [Step("room", "", 0.0, 2.0)]
+    with pytest.raises(ValueError, match="shorter"):
+        steps([Told("room"), Told("racks")], [Moment("room", 0, 2)])
+
+
+def test_the_page_has_the_drawing_and_its_steps_without_javascript():
+    html = shown()
+    assert 'role="img" aria-label="The hall"><img src="/hall.svg" alt="">' in html
+    assert ">The &lt;empty&gt; room</li>" in html
+    assert ">racks</li>" in html  # its name, where it has no caption
+    assert 'aria-label="Play: The hall" hidden' in html  # until the script can play it
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_times_read_the_same_in_every_language(settings, language):
+    settings.LANGUAGE_CODE = language
+    settings.USE_THOUSAND_SEPARATOR = True
+    assert 'data-from="2.5" data-to="1234.5"' in shown()
+
+
+def test_it_can_stop_after_each_step():
+    assert "checked> Stop after each step" in shown("stops=True")
+    assert "checked> Stop after each step" not in shown()
+
+
+def test_no_steps_hide_it():
+    assert '<ict-player class="player" hidden>' in shown(story=[])
+
+
+def test_its_files_ship_and_keep_to_a_strict_content_policy():
+    script = Path(finders.find("ictdesignappkit/js/player.js")).read_text()
+    assert 'customElements.define("ict-player"' in script
+    assert "innerHTML" not in script
+    assert finders.find("ictdesignappkit/css/player.css")
+    assert "style=" not in shown()
+    assert "onclick" not in shown()
