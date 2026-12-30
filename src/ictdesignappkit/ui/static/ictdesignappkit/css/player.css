@@ -12,6 +12,9 @@
 .player-steps { margin: 0; padding-inline-start: 1.5rem; }
 .player-steps [aria-current] { font-weight: 600; }
 .player-steps cite, .player-caption cite { font-style: normal; opacity: 0.75; }
+.player-look { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.player-look button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
+.player.is-close .player-stage { cursor: grab; touch-action: none; user-select: none; }
 .player-part { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
 .player-part input { min-width: 16rem; max-width: 100%; box-sizing: border-box; }
 .player-part dl { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; }

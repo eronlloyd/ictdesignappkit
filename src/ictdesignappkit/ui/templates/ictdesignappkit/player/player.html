@@ -11,6 +11,11 @@
     </select></label>
     <label><input type="checkbox"{% if stops %} checked{% endif %}> Stop after each step</label>
   </div>
+  <div class="player-look" role="group" aria-label="Look closer: {{ label }}" hidden>
+    <button type="button" data-do="zoomin">Zoom in</button>
+    <button type="button" data-do="zoomout">Zoom out</button>
+    <button type="button" data-do="whole">Whole drawing</button>
+  </div>
   <div class="player-part" hidden>
     <label>Part <input name="part" type="search" autocomplete="off" placeholder="Click one, or type its name"></label>
     <datalist></datalist>
