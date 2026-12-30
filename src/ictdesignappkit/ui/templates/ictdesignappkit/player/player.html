@@ -11,8 +11,13 @@
     </select></label>
     <label><input type="checkbox"{% if stops %} checked{% endif %}> Stop after each step</label>
   </div>
+  <div class="player-part" hidden>
+    <label>Part <input name="part" type="search" autocomplete="off" placeholder="Click one, or type its name"></label>
+    <datalist></datalist>
+    <div aria-live="polite"></div>
+  </div>
   <ol class="player-steps">
-    {% for s in steps %}<li data-from="{{ s.start_s|unlocalize }}" data-to="{{ s.end_s|unlocalize }}" data-name="{{ s.name }}">{{ s.caption|default:s.name }}</li>
+    {% for s in steps %}<li data-from="{{ s.start_s|unlocalize }}" data-to="{{ s.end_s|unlocalize }}" data-name="{{ s.name }}">{{ s.caption|default:s.name }}{% if s.cites %} <cite>({{ s.cites|join:"; " }})</cite>{% endif %}</li>
     {% endfor %}
   </ol>
 </ict-player>

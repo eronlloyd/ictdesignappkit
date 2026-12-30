@@ -19,13 +19,20 @@ class Step:
     caption: str = ""
     start_s: float = 0.0
     end_s: float = 0.0
+    cites: tuple[str, ...] = ()  # the documents it rests on, each with its clause
+
+
+def _cite(cite: Any) -> str:
+    if isinstance(cite, str):
+        return cite
+    return ", ".join(filter(None, (_get(cite, "reference"), _get(cite, "clause"))))
 
 
 def steps(told: Iterable[Any], moments: Iterable[Any] = ()) -> list[Step]:
     """Each step with its words and when it plays.
 
-    ``told`` has the steps in order: a ``name`` and a ``caption`` each, as dicts or as the
-    library's objects. When they play is in ``moments``, one for each step, as
+    ``told`` has the steps in order: a ``name``, a ``caption`` and what it ``cites`` each, as dicts
+    or as the library's objects. When they play is in ``moments``, one for each step, as
     ``draw.sequence.moments`` gives it, or in the steps themselves: ``start_s`` and ``end_s``.
 
     >>> [s] = steps([{"name": "Pods", "caption": "Two rows each.", "start_s": 0, "end_s": 4}])
@@ -40,6 +47,7 @@ def steps(told: Iterable[Any], moments: Iterable[Any] = ()) -> list[Step]:
             caption=str(_get(step, "caption") or ""),
             start_s=float(_get(moment, "start_s", 0)),
             end_s=float(_get(moment, "end_s", 0)),
+            cites=tuple(_cite(c) for c in _get(step, "cites") or ()),
         )
         for step, moment in zip(told, when, strict=True)
     ]
