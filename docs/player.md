@@ -19,6 +19,8 @@ or on, a slider, speed, and a stop after each step for a class that wants to tal
 | `steps` | | The steps in order, each with a `name`, a `caption` and what it `cites` |
 | `label` | | What the animation shows, for a person who can't see it |
 | `moments` | none | When each step plays, if the steps don't say |
+| `questions` | none | What to ask, one question to a step at most |
+| `check` | | The address that answers are sent to, with `questions` |
 | `stops` | `False` | Whether **Stop after each step** starts ticked |
 
 The library makes all of it, from version 0.7. For a `sequence` and its `drawing`, `steps` is
@@ -56,6 +58,32 @@ and `data`. So a page can say more about it with HTMX alone:
 ```django
 <div hx-get="/part/" hx-trigger="player:part from:body" hx-include="[name=part]"></div>
 ```
+
+## Asking a question
+
+A question is asked when its step is over: the player stops there, and a person answers by clicking
+parts of the drawing or typing their names. They can take a part back, look closer, or play on
+without an answer.
+
+```django
+{% player "/hall.svg" story "How the hall is planned" moments=moments questions=asked check="/check/" %}
+```
+
+Each question has a `name`, a `text` and the `step` it follows. `among` is the kind of part to pick,
+so that a click on a label or on the room behind finds the rack that is meant. With `any_one` one part
+is the whole answer. The library's `draw.questions.Question` has all of these, from version 0.7.
+
+The page never gets the answer. The player posts `question`, the name, and a `part` for each part
+picked to the address in `check`, with HTMX, and shows the piece of HTML that comes back. The site
+decides what that says; the library says whether it is right:
+
+```text
+given = draw.questions.answer(question, drawing, request.POST.getlist("part"))
+given.right, given.missed, given.wrong
+```
+
+Someone who clicks a part also reads its data, so don't ask what the data says unless reading it is
+the point.
 
 ## Looking closer
 

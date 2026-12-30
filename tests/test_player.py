@@ -5,7 +5,7 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.template import Context, Template
 
-from ictdesignappkit.ui.player import Step, steps
+from ictdesignappkit.ui.player import Question, Step, questions, steps
 
 STORY = [
     {"name": "room", "caption": "The <empty> room", "start_s": 0, "end_s": 2.5},
@@ -92,3 +92,33 @@ def test_a_viewer_can_look_closer():
     assert '<div class="player-look" role="group" aria-label="Look closer: ' in html
     for does in ("zoomin", "zoomout", "whole"):
         assert f'data-do="{does}"' in html
+
+
+ASK = {"name": "gpu", "text": "Which <racks>?", "step": "racks", "parts": ["rack:secret"]}
+
+
+def test_questions_come_in_the_order_of_the_steps_without_their_answers():
+    first = {"name": "door", "text": "Pick a door", "step": "room", "any_one": True}
+    told = questions([ASK, first], steps(STORY))
+    assert told == [
+        Question("door", "Pick a door", "room", any_one=True),
+        Question("gpu", "Which <racks>?", "racks"),
+    ]
+    with pytest.raises(ValueError, match="no step"):
+        questions([{**ASK, "step": "roof"}], steps(STORY))
+    with pytest.raises(ValueError, match="two questions"):
+        questions([ASK, {**ASK, "name": "other"}], steps(STORY))
+
+
+def test_a_question_goes_to_the_server_and_its_answer_stays_there():
+    asked = [{**ASK, "among": "rack"}]
+    html = shown("questions=asked check='/check/'", **{"asked": asked, "csrf_token": "abc"})
+    assert 'hx-post="/check/"' in html
+    assert 'action="/check/"' in html  # without HTMX
+    assert 'data-step="racks" data-among="rack" hidden' in html
+    assert "Which &lt;racks&gt;?" in html
+    assert 'name="csrfmiddlewaretoken" value="abc"' in html
+    assert "rack:secret" not in html
+    assert "player-question" not in shown()
+    with pytest.raises(ValueError, match="check"):
+        shown("questions=asked", asked=asked)
