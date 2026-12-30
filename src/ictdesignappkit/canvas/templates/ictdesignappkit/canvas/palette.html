@@ -1,0 +1,19 @@
+{% comment %}
+The palette, and the form that a drop sends. Context: `tools` (ictdesignappkit.canvas.Tool), `snap`
+(the address that says where a thing would rest), `drop` (the address a drop is posted to),
+`include` (an hx-include selector for more fields, optional) and `fields` (a template of more inputs
+sent with every request, optional). Without JavaScript nothing here works, so give the page a
+form that adds the same things by typing.
+{% endcomment %}
+<form class="canvas-palette" data-canvas-form data-canvas-snap="{{ snap }}" hx-post="{{ drop }}" hx-target="[data-canvas-answer]"{% if include %} hx-include="{{ include }}"{% endif %}>
+  <input type="hidden" name="tool"><input type="hidden" name="x"><input type="hidden" name="y"><input type="hidden" name="reach">
+  <div class="canvas-tools" role="group" aria-label="Palette" aria-describedby="canvas-help">
+    {% for t in tools %}
+    <button type="button" data-canvas-tool="{{ t.name }}" aria-pressed="false">{% if t.svg %}<span class="canvas-picture" aria-hidden="true">{{ t.svg|safe }}</span>{% endif %}<span>{{ t.label }}{% if t.detail %} <small>{{ t.detail }}</small>{% endif %}</span></button>
+    {% endfor %}
+  </div>
+  {% if fields %}{% include fields %}{% endif %}
+  <p id="canvas-help">Drag onto the drawing. By keyboard: press one, move it with the arrows (Shift for bigger steps), then Enter to place it or Escape to stop.</p>
+</form>
+<p class="canvas-said" data-canvas-said role="status"></p>
+<div data-canvas-answer></div>

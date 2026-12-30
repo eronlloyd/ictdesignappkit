@@ -5,11 +5,12 @@ tags and security middleware that the [tools site](https://github.com/eronlloyd/
 and the training site both install, built on the
 [`ictdesign`](https://github.com/eronlloyd/ictdesign) library.
 
-It holds two apps, so a site can install the first without the second:
+It holds these apps, and a site installs the ones it needs:
 
 | App | Holds |
 | --- | --- |
 | `ictdesignappkit.ui` | Base layout, templates, static files, template tags, middleware. No models |
+| `ictdesignappkit.canvas` | Drag from a palette onto a drawing, with a warning that asks for a reason: an alpha. No models: see [canvas](docs/canvas.md) |
 | `ictdesignappkit.accounts` | People who sign in with their email address, and the pages for it. Needs a database: see [accounts](docs/accounts.md) |
 | `ictdesignappkit.commands` | Web forms for the commands of `ictutils`, for an app that runs them: see [commands](docs/commands.md) |
 

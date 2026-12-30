@@ -1,0 +1,216 @@
+/* Carry a tool from the palette onto a drawing.
+ *
+ * What it does, in order:
+ *   1. pick up  - a press on a palette button starts carrying that tool;
+ *   2. ask      - each move fills the palette's form and asks the server where it would rest;
+ *   3. show     - the answer is drawn as a ghost (blue, or red when a rule is broken) and said;
+ *   4. drop     - the form is sent, exactly as it was last asked about. HTMX does the rest.
+ *
+ * It decides nothing about the design: every size, place and problem comes from the server. If this
+ * file is wrong, the worst it can do is show or send the wrong place, and the server checks that too.
+ *
+ * What it needs on the page:
+ *   [data-canvas]          holds the drawing, one <svg>
+ *   [data-canvas-form]     the palette's form, with fields tool, x, y and reach
+ *   [data-canvas-tool]     a palette button
+ *   [data-canvas-said]     a line that is read out
+ *   [data-canvas-answer]   where the server's answer to a drop goes
+ * The snap address answers {box: [x0, y0, x1, y1], why: [text], problems: [{message}]} or {error}. */
+
+const CATCH_PX = 12; // how near the pointer must be, on screen, to catch an edge
+const STEP_PX = 6; // how far an arrow key moves; five times as far with Shift
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+const find = (name) => document.querySelector(`[data-canvas${name}]`);
+const drawing = () => document.querySelector("[data-canvas] svg");
+
+let carried = null; // {button, x, y, reach, over, dragging}: what is being carried, and where
+let ghost = null;
+let asking = false;
+let lastButton = null;
+
+// --- places: from the screen to the drawing, which is in mm ---
+
+const mmPerPixel = () => 1 / drawing().getScreenCTM().a;
+
+function placeOf(event) {
+  const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(drawing().getScreenCTM().inverse());
+  return [p.x, p.y];
+}
+
+function isOver(event) {
+  const box = drawing().getBoundingClientRect();
+  return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+}
+
+// --- 1. pick up, and put down ---
+
+function pickUp(button) {
+  putDown();
+  if (!drawing()) return;
+  const view = drawing().viewBox.baseVal;
+  carried = { button, x: view.x + view.width / 2, y: view.y + view.height / 2, reach: 0, over: false, dragging: false };
+  lastButton = button;
+  button.setAttribute("aria-pressed", "true");
+  document.body.classList.add("canvas-carrying");
+  document.dispatchEvent(new CustomEvent("canvas:pickup"));
+}
+
+function putDown() {
+  if (carried) carried.button.setAttribute("aria-pressed", "false");
+  carried = null;
+  document.body.classList.remove("canvas-carrying");
+  hide();
+}
+
+// --- 2. ask ---
+
+function fill() {
+  const { elements } = find("-form");
+  elements.tool.value = carried.button.dataset.canvasTool;
+  elements.x.value = carried.x.toFixed(1);
+  elements.y.value = carried.y.toFixed(1);
+  elements.reach.value = carried.reach.toFixed(1);
+}
+
+// One question at a time: moves made meanwhile are asked about once it is answered.
+async function ask() {
+  if (asking) return;
+  asking = true;
+  let was = "";
+  while (carried && carried.over) {
+    fill();
+    const form = find("-form");
+    const now = new URLSearchParams(new FormData(form)).toString();
+    if (now === was) break;
+    was = now;
+    const answer = await fetch(`${form.dataset.canvasSnap}?${now}`).then((r) => r.json()).catch(() => ({ error: "The server didn't answer." }));
+    if (carried && carried.over) show(answer);
+  }
+  asking = false;
+}
+
+// --- 3. show ---
+
+function hide() {
+  if (ghost) ghost.remove();
+  ghost = null;
+  if (find("-said")) find("-said").textContent = "";
+}
+
+function show({ box, why = [], problems = [], error }) {
+  hide();
+  const lines = [why.join(", "), ...problems.map((p) => p.message)].filter(Boolean);
+  find("-said").textContent = error || lines.map((line) => line.replace(/\.?$/, ".")).join(" ");
+  if (!box) return;
+  const svgns = "http://www.w3.org/2000/svg";
+  const [x0, y0, x1, y1] = box;
+  ghost = document.createElementNS(svgns, "g");
+  ghost.setAttribute("class", problems.length ? "canvas-ghost is-bad" : "canvas-ghost");
+  const rect = document.createElementNS(svgns, "rect");
+  for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })) rect.setAttribute(k, v);
+  ghost.append(rect);
+  drawing().append(ghost);
+}
+
+// --- 4. drop ---
+
+function drop() {
+  fill();
+  const left = ghost; // it stays in sight until the server has answered
+  ghost = null;
+  putDown();
+  ghost = left;
+  find("-form").requestSubmit();
+}
+
+// Once the answer is in, the ghost stays only while it asks for a reason.
+new MutationObserver((changes) => {
+  const answer = find("-answer");
+  const answered = answer && changes.some((c) => answer.contains(c.target));
+  if (answered && ghost && !carried && !answer.querySelector("[data-canvas-forget]")) hide();
+}).observe(document.body, { childList: true, subtree: true });
+
+// --- the pointer ---
+
+// These listen on the window, before the page's own scripts, so that placing a tool doesn't also
+// select or drag what is under it.
+const early = { capture: true };
+const stop = (event) => { event.preventDefault(); event.stopPropagation(); };
+
+window.addEventListener("pointerdown", (event) => {
+  const button = event.target.closest("[data-canvas-tool]");
+  if (button && event.button === 0) {
+    pickUp(button);
+    if (!carried) return;
+    carried.dragging = true;
+    carried.from = [event.clientX, event.clientY];
+    if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
+  } else if (carried && event.target.closest("[data-canvas]")) stop(event);
+}, early);
+
+window.addEventListener("pointermove", (event) => {
+  if (!carried || !drawing()) return;
+  const [x, y] = carried.from || [];
+  if (carried.dragging && !carried.moved && Math.hypot(event.clientX - x, event.clientY - y) < 5) return;
+  carried.moved = true;
+  carried.over = isOver(event);
+  if (!carried.over) { hide(); return; }
+  [carried.x, carried.y] = placeOf(event);
+  carried.reach = event.altKey ? 0 : CATCH_PX * mmPerPixel(); // Alt catches nothing
+  ask();
+}, early);
+
+window.addEventListener("pointerup", (event) => {
+  if (!carried || !carried.dragging) return;
+  carried.dragging = false;
+  if (!carried.moved) return; // a press, not a drag: it is carried until placed
+  if (carried.over && isOver(event)) drop();
+  else putDown();
+}, early);
+
+window.addEventListener("pointercancel", () => { if (carried) putDown(); }, early);
+
+window.addEventListener("click", (event) => {
+  if (event.target.closest("[data-canvas-forget]")) {
+    find("-answer").replaceChildren();
+    hide();
+    if (lastButton) lastButton.focus();
+    return;
+  }
+  const button = event.target.closest("[data-canvas-tool]");
+  if (button && event.detail === 0) startWithKeys(button); // pressed with Enter or Space
+  else if (carried && event.target.closest("[data-canvas]")) {
+    stop(event);
+    if (carried.over) drop();
+  }
+}, early);
+
+// --- the keyboard ---
+
+function startWithKeys(button) {
+  pickUp(button);
+  if (!carried) return;
+  carried.over = true;
+  ask();
+}
+
+window.addEventListener("keydown", (event) => {
+  if (!carried) return;
+  if (event.key === "Escape") { stop(event); putDown(); return; }
+  if (event.target.closest("input, select, textarea")) return; // those have their own keys
+  if (event.key === "Enter" && carried.over && !carried.dragging) { stop(event); drop(); return; }
+  if (!ARROWS[event.key]) return;
+  stop(event);
+  const step = STEP_PX * mmPerPixel() * (event.shiftKey ? 5 : 1);
+  const view = drawing().viewBox.baseVal;
+  const [dx, dy] = ARROWS[event.key];
+  carried.x = Math.min(Math.max(carried.x + dx * step, view.x), view.x + view.width);
+  carried.y = Math.min(Math.max(carried.y + dy * step, view.y), view.y + view.height);
+  carried.reach = 0; // or small steps could never leave an edge
+  carried.over = true;
+  ask();
+}, early);
+
+// A changed field, such as the way it faces, changes the answer.
+document.addEventListener("change", (event) => { if (carried && event.target.closest("[data-canvas-form]")) ask(); });

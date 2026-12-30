@@ -1,0 +1,18 @@
+/* The canvas's palette, ghost and warning (ictdesignappkit/canvas/). A site that keeps its own
+   stylesheet links this file alone. */
+.canvas-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0 0 0.5rem; }
+.canvas-palette p { margin: 0.4rem 0 0; }
+.canvas-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.canvas-tools button { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; text-align: left; cursor: grab; touch-action: none; user-select: none; }
+.canvas-tools small { display: block; font-weight: 400; }
+.canvas-picture svg { display: block; width: 2.25rem; height: 2.25rem; }
+/* Over the page, not in it: the drawing must not move under the pointer. */
+.canvas-said, .canvas-keep { position: fixed; z-index: 6; right: 1rem; bottom: 1rem; box-sizing: border-box; width: min(26rem, calc(100vw - 2rem)); margin: 0; padding: 0.6rem 1rem; border: 1px solid currentcolor; border-radius: 6px; background: Canvas; color: CanvasText; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); }
+.canvas-said:empty { border: 0; padding: 0; box-shadow: none; }
+.canvas-keep { border: 2px solid #c92a2a; }
+.canvas-keep input { width: 100%; box-sizing: border-box; }
+.canvas-keep p, .canvas-keep ul { margin: 0.3rem 0; }
+.canvas-carrying, .canvas-carrying * { cursor: grabbing !important; }
+.canvas-ghost { pointer-events: none; }
+.canvas-ghost rect { fill: #1c7ed6; fill-opacity: 0.25; stroke: #1c7ed6; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.canvas-ghost.is-bad rect { fill: #c92a2a; stroke: #c92a2a; stroke-dasharray: 6 4; }
