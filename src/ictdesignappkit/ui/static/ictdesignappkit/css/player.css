@@ -21,4 +21,9 @@
 .player-part dl div { display: flex; gap: 0.35rem; }
 .player-part dt { opacity: 0.75; }
 .player-part dd { margin: 0; font-weight: 600; }
+.player-question { border-inline-start: 4px solid #1d4ed8; padding: 0.25rem 0 0.25rem 0.9rem; }
+.player-question p { margin: 0 0 0.4rem; }
+.player-asked { font-weight: 600; }
+.player-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
+.player-question button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
 .player:not(.is-ready) .player-caption { display: none; }

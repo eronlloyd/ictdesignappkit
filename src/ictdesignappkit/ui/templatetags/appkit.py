@@ -5,6 +5,7 @@ from importlib import metadata
 from django import template
 
 from ..live import marks
+from ..player import questions as player_questions
 from ..player import steps as player_steps
 
 register = template.Library()
@@ -28,7 +29,19 @@ def live_problems(problems) -> dict:
     return {"marks": marks(problems or ())}
 
 
-@register.inclusion_tag("ictdesignappkit/player/player.html")
-def player(src, steps, label, moments=(), stops=False) -> dict:
-    """Controls for the animated drawing at ``src``, step by step."""
-    return {"src": src, "steps": player_steps(steps, moments), "label": label, "stops": stops}
+@register.inclusion_tag("ictdesignappkit/player/player.html", takes_context=True)
+def player(context, src, steps, label, moments=(), stops=False, questions=(), check="") -> dict:
+    """Controls for the animated drawing at ``src``, step by step, with ``questions`` to answer on
+    it, whose answers go to the address ``check``."""
+    if questions and not check:
+        raise ValueError("Give check, the address that answers go to.")
+    told = player_steps(steps, moments)
+    return {
+        "src": src,
+        "steps": told,
+        "label": label,
+        "stops": stops,
+        "questions": player_questions(questions, told),
+        "check": check,
+        "csrf_token": context.get("csrf_token"),
+    }

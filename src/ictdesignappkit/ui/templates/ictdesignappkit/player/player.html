@@ -21,7 +21,15 @@
     <datalist></datalist>
     <div aria-live="polite"></div>
   </div>
-  <ol class="player-steps">
+  {% for q in questions %}<form class="player-question" method="post" action="{{ check }}" hx-post="{{ check }}" hx-target="find .player-verdict" hx-swap="innerHTML" data-step="{{ q.step }}" data-among="{{ q.among }}"{% if q.any_one %} data-any-one{% endif %} hidden>
+    {% csrf_token %}<input type="hidden" name="question" value="{{ q.name }}">
+    <p class="player-asked">{{ q.text }}</p>
+    <p>{% if q.any_one %}Click a part of the drawing, or type its name above.{% else %}Click each part of the drawing, or type its name above. Click it again to take it back.{% endif %}</p>
+    <ul class="player-picks" aria-label="Your answer" aria-live="polite"></ul>
+    <button type="submit" disabled>Check my answer</button>
+    <div class="player-verdict" aria-live="polite"></div>
+  </form>
+  {% endfor %}<ol class="player-steps">
     {% for s in steps %}<li data-from="{{ s.start_s|unlocalize }}" data-to="{{ s.end_s|unlocalize }}" data-name="{{ s.name }}">{{ s.caption|default:s.name }}{% if s.cites %} <cite>({{ s.cites|join:"; " }})</cite>{% endif %}</li>
     {% endfor %}
   </ol>

@@ -18,8 +18,9 @@
       this.caption = find(".player-caption");
       this.slider = find("input[type=range]");
       this.playing = find("[data-do=play]");
+      const asks = new Map([...this.querySelectorAll(".player-question")].map((q) => [q.dataset.step, q]));
       this.steps = [...this.querySelectorAll(".player-steps li")].map((item) => ({
-        item, from: Number(item.dataset.from), to: Number(item.dataset.to),
+        item, from: Number(item.dataset.from), to: Number(item.dataset.to), ask: asks.get(item.dataset.name),
       }));
       if (!this.steps.length) return;
       this.now = 0;
@@ -60,6 +61,7 @@
       sheet.insertRule("svg { display: block; width: 100%; height: auto; }", sheet.cssRules.length);
       const root = this.stage.attachShadow({ mode: "open" });
       sheet.insertRule(".player-mark { fill: none; stroke: #c2410c; stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }", sheet.cssRules.length);
+      sheet.insertRule(".player-picked { fill: #1d4ed8; fill-opacity: 0.35; stroke: #1d4ed8; stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }", sheet.cssRules.length);
       root.adoptedStyleSheets = [sheet];
       root.append(document.adoptNode(drawn));
       this.moves = root.getAnimations();
@@ -83,13 +85,70 @@
       list.replaceChildren(...ids.map((id) => Object.assign(document.createElement("option"), { value: id })));
       input.setAttribute("list", list.id);
       input.addEventListener("input", () => this.pick(input.value ? this.named(input.value) : null, true));
+      input.addEventListener("change", () => {  // typed to the end, or chosen from the list
+        const el = input.value && this.named(input.value);
+        if (!this.asked || !el) return;
+        if (this.counts(el)) this.answer(el, true);
+        else this.asked.querySelector(".player-verdict").textContent = `Pick a ${words(this.asked.dataset.among)}.`;
+      });
       this.stage.addEventListener("click", (event) => {
         if (this.dragged) return;
         // What is under the pointer and can be seen now: a part that is yet to come is no answer.
         const under = root.elementsFromPoint(event.clientX, event.clientY).map((el) => el.closest("[data-id]"));
-        this.pick(under.find((el) => el && this.seen(el)) || null);
+        // A question asks for a kind of part, which may hold the part clicked or lie under it.
+        const held = (el) => { while (el && !this.counts(el)) el = el.parentElement?.closest("[data-id]"); return el; };
+        const found = (this.asked ? under.map(held) : under).find((el) => el && this.seen(el)) || null;
+        this.pick(found);
+        if (this.asked && found) this.answer(found);
       });
       this.panel.hidden = false;
+    }
+
+    mark(el, name) {  // a frame around a part, that moves and fades with it
+      const box = el.getBBox(), mark = document.createElementNS(NS, "rect");
+      for (const k of ["x", "y", "width", "height"]) mark.setAttribute(k, box[k]);
+      mark.setAttribute("class", name);
+      if (el.localName === "g") el.append(mark);
+      else {
+        if (el.hasAttribute("transform")) mark.setAttribute("transform", el.getAttribute("transform"));
+        el.after(mark);
+      }
+      return mark;
+    }
+
+    // --- a question at the end of a step, answered by picking parts; the server checks it ---
+    ask(form) {
+      if (form === this.asked) return;
+      this.picks?.forEach((p) => { p.mark.remove(); p.item.remove(); });
+      this.picks = new Map();
+      if (this.asked) this.asked.hidden = true;
+      this.asked = form;
+      if (!form) return;
+      form.querySelector(".player-verdict").replaceChildren();
+      form.querySelector("[type=submit]").disabled = true;
+      form.hidden = false;
+    }
+
+    counts(el) { return !this.asked.dataset.among || el.dataset.kind === this.asked.dataset.among; }
+
+    answer(el, typed = false) {  // pick a part, or take it back
+      const { id } = el.dataset, had = this.picks.has(id);
+      if (had && typed) return;
+      const drop = (one) => { const p = this.picks.get(one); p.mark.remove(); p.item.remove(); this.picks.delete(one); };
+      if (had) drop(id);
+      else {
+        if ("anyOne" in this.asked.dataset) [...this.picks.keys()].forEach(drop);
+        const item = document.createElement("li"), off = document.createElement("button");
+        off.type = "button";
+        off.textContent = `${id} ×`;
+        off.setAttribute("aria-label", `Take back ${id}`);
+        off.addEventListener("click", () => { this.answer(el); this.querySelector("[name=part]").focus(); });
+        item.append(off, Object.assign(document.createElement("input"), { type: "hidden", name: "part", value: id }));
+        this.asked.querySelector(".player-picks").append(item);
+        this.picks.set(id, { item, mark: this.mark(el, "player-picked") });
+      }
+      this.asked.querySelector(".player-verdict").replaceChildren();  // it was about another answer
+      this.asked.querySelector("[type=submit]").disabled = !this.picks.size;
     }
 
     // --- the viewer's own look, closer than the animation's: a view inside its frame, that is
@@ -181,14 +240,7 @@
         list.append(row);
       }
       told.append(list);
-      const box = el.getBBox(), mark = document.createElementNS(NS, "rect");
-      for (const k of ["x", "y", "width", "height"]) mark.setAttribute(k, box[k]);
-      mark.setAttribute("class", "player-mark");
-      if (el.localName === "g") el.append(mark);
-      else {
-        if (el.hasAttribute("transform")) mark.setAttribute("transform", el.getAttribute("transform"));
-        el.after(mark);
-      }
+      this.mark(el, "player-mark");
       const at = this.view !== this.frame0 && this.middle();
       if (at && at.some((f) => f < 0 || f > 1)) this.closer(1, ...at);  // typed, and out of view
       this.dispatchEvent(new CustomEvent("player:part", { bubbles: true, detail: { id, kind, data: { ...data } } }));
@@ -205,7 +257,8 @@
       const at = Math.min(this.now, this.lasts - LAST) * 1000;
       this.moves.forEach((a) => { a.currentTime = at; });
       this.slider.value = this.now;
-      const n = this.at();
+      const n = this.at(), { to: ends, ask } = this.steps[n];
+      this.ask(ask && this.now >= ends - LAST * 1.5 ? ask : null);
       if (n === this.shown) return;
       this.shown = n;
       const { item } = this.steps[n], { name } = item.dataset;
@@ -236,7 +289,7 @@
       let last = performance.now();
       const next = (t) => {
         if (!this.running) return;
-        const { to } = this.steps[this.at()], stops = this.querySelector("[type=checkbox]").checked;
+        const { to, ask } = this.steps[this.at()], stops = ask || this.querySelector("[type=checkbox]").checked;
         const now = this.now + Math.max(t - last, 0) / 1000 * speed;
         last = t;
         if (now >= to && (stops || to >= this.lasts)) { this.seek(to - LAST); this.pause(); return; }
@@ -247,9 +300,9 @@
     }
 
     cut(speed) {  // with less motion asked for: each step as it ends, for as long as it takes
-      const n = this.at(), { from, to } = this.steps[n];
+      const n = this.at(), { from, to, ask } = this.steps[n];
       this.seek(to - LAST);
-      if (n === this.steps.length - 1 || this.querySelector("[type=checkbox]").checked) { this.pause(); return; }
+      if (ask || n === this.steps.length - 1 || this.querySelector("[type=checkbox]").checked) { this.pause(); return; }
       this.timer = setTimeout(() => { this.seek(to); this.cut(speed); }, (to - from) * 1000 / speed);
     }
 
