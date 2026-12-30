@@ -95,6 +95,10 @@ Zooming pauses the animation. When it plays again, or goes to another step or mo
 back to the animation's own, so the viewer and the camera never pull at once. A viewer can look
 closer at what the animation shows, but not outside it.
 
+Outlines stay thin however close the view or the animation's camera is, while words grow with the
+drawing until they can be read. A line that has a width of its own, wider than 1/800 of the drawing,
+keeps its true width: a tray, for example.
+
 ## How it behaves
 
 - **Next step** and **Previous step** show what a step comes to while it is paused, and play from the

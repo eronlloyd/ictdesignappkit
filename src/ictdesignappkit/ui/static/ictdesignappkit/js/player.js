@@ -7,6 +7,7 @@
   const NS = "http://www.w3.org/2000/svg";
   let made = 0;  // players on the page, to give each list of parts an id
   const words = (key) => key.replace(/[A-Z]/g, (m) => ` ${m.toLowerCase()}`).replace(/[_-]/g, " ");
+  const THIN = 1.5;  // pixels
   const LAST = 0.01;  // seconds before a step's end, when what it added is still there
 
   class Player extends HTMLElement {
@@ -69,6 +70,7 @@
       this.controls.hidden = false;
       this.offer(root);
       this.look();
+      this.outline(sheet);
       this.classList.add("is-ready");
       this.seek(0);
     }
@@ -181,6 +183,29 @@
       for (const over of ["pointerup", "pointercancel"]) this.stage.addEventListener(over, () => { from = null; });
     }
 
+    // Outlines stay thin however close the view or the camera is: they grow to THIN pixels and no
+    // more. A width that means something, such as a tray's, is a larger share of the drawing.
+    outline(sheet) {
+      if (!this.frame0) return;
+      const widths = [...this.svg.querySelectorAll("[stroke-width]")].map((el) => el.getAttribute("stroke-width"));
+      for (const w of new Set(widths)) {
+        if (!(Number(w) > 0 && Number(w) <= this.frame0[2] / 800)) continue;
+        sheet.insertRule(`[stroke-width="${w}"] { stroke-width: min(${w}px, max(${w}px / var(--close, 1), var(--thin, ${w}px))); }`, sheet.cssRules.length);
+      }
+      this.moved = this.svg.querySelector('[data-kind="camera"] > g > g') || this.svg;
+      new ResizeObserver(() => this.thin()).observe(this.stage);
+    }
+
+    thin() {
+      if (!this.moved) return;
+      // Pixels to a unit now, with the camera's part in it, and with the whole drawing in view
+      const now = this.moved.getScreenCTM()?.a, whole = this.svg.getBoundingClientRect().width / this.frame0[2];
+      if (!now || !whole || Math.abs(now / this.thinned - 1) < 0.05) return;  // too little to see
+      this.thinned = now;
+      this.svg.style.setProperty("--close", Math.max(now / whole, 1));
+      this.svg.style.setProperty("--thin", `${THIN / now}px`);
+    }
+
     within(x, y) {  // a place on the screen, as shares of the view's width and height
       const box = this.svg.getBoundingClientRect();
       return [(x - box.left) / box.width, (y - box.top) / box.height];
@@ -192,6 +217,7 @@
         : [Math.min(Math.max(x, x0), x0 + w0 - w), Math.min(Math.max(y, y0), y0 + h0 - h), w, h];
       this.svg.setAttribute("viewBox", this.view.join(" "));
       this.classList.toggle("is-close", this.view !== this.frame0);
+      this.thin();
     }
 
     closer(by, fx, fy, tx = 0.5, ty = 0.5) {  // the place at fx, fy comes to tx, ty
@@ -256,6 +282,7 @@
       this.now = Math.min(Math.max(to, 0), this.lasts);
       const at = Math.min(this.now, this.lasts - LAST) * 1000;
       this.moves.forEach((a) => { a.currentTime = at; });
+      this.thin();
       this.slider.value = this.now;
       const n = this.at(), { to: ends, ask } = this.steps[n];
       this.ask(ask && this.now >= ends - LAST * 1.5 ? ask : null);
