@@ -30,6 +30,11 @@ A kit feature that needs more complex interaction gets its own issue and an appr
 before any code is written. The first is the OTDR and fusion splicer device models
 ([ictdesigntools#83](https://github.com/eronlloyd/ictdesigntools/issues/83)).
 
+The second is the canvas ([#3](https://github.com/eronlloyd/ictdesignappkit/issues/3)): one plain
+ES module, `canvas.js`, with no framework and no build step. It follows the pointer and the arrow
+keys, draws the ghost and sends a form. It never works out a design value or decides whether a
+place is allowed: it asks the server ([canvas](canvas.md)).
+
 ## Boundaries
 
 - The kit never imports from a site.

@@ -1,0 +1,43 @@
+"""The canvas's templates and files. The dragging was tried in Chromium: CI has no browser."""
+
+import re
+from pathlib import Path
+
+from django.contrib.staticfiles import finders
+from django.template.loader import render_to_string
+
+from ictdesignappkit.canvas import Tool
+
+HERE = "ictdesignappkit/canvas/"
+
+
+def test_the_palette_has_what_the_script_fills():
+    tools = [Tool("rack", "Two-post rack"), Tool("panel", "A <b> panel", detail="20 in")]
+    html = render_to_string(
+        HERE + "palette.html", {"tools": tools, "snap": "/snap", "drop": "/drop"}
+    )
+    for name in ("tool", "x", "y", "reach"):
+        assert f'<input type="hidden" name="{name}">' in html
+    assert re.findall(r'data-canvas-tool="(\w+)"', html) == ["rack", "panel"]
+    assert 'data-canvas-snap="/snap" hx-post="/drop"' in html
+    assert "A &lt;b&gt; panel" in html
+    assert 'role="status"' in html
+    assert "hx-include" not in html
+
+
+def test_a_broken_rule_is_a_question_with_a_reason():
+    problems = [{"message": "R3 is 3 in short of the <36> in clearance."}]
+    more = {"what": "R3", "action": "/drop", "kept": {"at_x": 'left 6 in from "R2"'}}
+    html = render_to_string(HERE + "keep.html", {"problems": problems, **more})
+    assert "R3 breaks a rule there" in html
+    assert "&lt;36&gt;" in html
+    assert 'name="at_x" value="left 6 in from &quot;R2&quot;"' in html
+    assert re.search(r'name="reason"[^>]* required', html)
+    assert "data-canvas-forget" in html
+
+
+def test_the_script_is_a_file_with_nothing_inline_and_writes_no_html():
+    js = Path(finders.find(HERE + "canvas.js")).read_text()
+    assert finders.find(HERE + "canvas.css")
+    assert "innerHTML" not in js
+    assert "eval(" not in js

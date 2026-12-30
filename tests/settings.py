@@ -14,6 +14,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "ictdesignappkit.ui",
     "ictdesignappkit.accounts",
+    "ictdesignappkit.canvas",
 ]
 MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
