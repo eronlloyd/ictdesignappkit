@@ -57,6 +57,16 @@ and `data`. So a page can say more about it with HTMX alone:
 <div hx-get="/part/" hx-trigger="player:part from:body" hx-include="[name=part]"></div>
 ```
 
+## Looking closer
+
+**Zoom in**, **Zoom out** and **Whole drawing** look closer at any moment, and so does the wheel with
+Ctrl (Cmd on a Mac). Drag to move about once zoomed in. With a part marked, **Zoom in** goes to that
+part, so a keyboard reaches any place: type its name, then zoom.
+
+Zooming pauses the animation. When it plays again, or goes to another step or moment, the view goes
+back to the animation's own, so the viewer and the camera never pull at once. A viewer can look
+closer at what the animation shows, but not outside it.
+
 ## How it behaves
 
 - **Next step** and **Previous step** show what a step comes to while it is paused, and play from the

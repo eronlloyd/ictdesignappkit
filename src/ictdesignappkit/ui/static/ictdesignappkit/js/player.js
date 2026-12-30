@@ -25,7 +25,7 @@
       this.now = 0;
       this.lasts = this.steps.at(-1).to;
       this.slider.max = this.lasts;
-      this.controls.addEventListener("click", (event) => {
+      this.addEventListener("click", (event) => {
         const act = event.target.closest("[data-do]");
         if (act) this[act.dataset.do]();
       });
@@ -66,6 +66,7 @@
       this.moves.forEach((a) => a.pause());
       this.controls.hidden = false;
       this.offer(root);
+      this.look();
       this.classList.add("is-ready");
       this.seek(0);
     }
@@ -83,12 +84,77 @@
       input.setAttribute("list", list.id);
       input.addEventListener("input", () => this.pick(input.value ? this.named(input.value) : null, true));
       this.stage.addEventListener("click", (event) => {
+        if (this.dragged) return;
         // What is under the pointer and can be seen now: a part that is yet to come is no answer.
         const under = root.elementsFromPoint(event.clientX, event.clientY).map((el) => el.closest("[data-id]"));
         this.pick(under.find((el) => el && this.seen(el)) || null);
       });
       this.panel.hidden = false;
     }
+
+    // --- the viewer's own look, closer than the animation's: a view inside its frame, that is
+    // given up as soon as the animation moves again, so the two never pull at once ---
+    look() {
+      this.svg = this.root.querySelector("svg");
+      const { x, y, width, height } = this.svg.viewBox.baseVal;
+      if (!width || !height) return;
+      this.frame0 = [x, y, width, height];
+      this.view = this.frame0;
+      this.querySelector(".player-look").hidden = false;
+      this.stage.addEventListener("wheel", (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;  // a plain wheel scrolls the page
+        event.preventDefault();
+        const [fx, fy] = this.within(event.clientX, event.clientY);
+        this.closer(Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * 0.01), fx, fy, fx, fy);
+      }, { passive: false });
+      let from = null;
+      this.stage.addEventListener("pointerdown", (event) => {
+        this.dragged = false;
+        if (event.button === 0 && this.view !== this.frame0) from = { x: event.clientX, y: event.clientY, view: this.view };
+      });
+      this.stage.addEventListener("pointermove", (event) => {
+        if (!from || (!this.dragged && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 5)) return;
+        if (!this.dragged) this.stage.setPointerCapture(event.pointerId);
+        this.dragged = true;
+        const box = this.svg.getBoundingClientRect(), [x0, y0, w, h] = from.view;
+        this.see([x0 - (event.clientX - from.x) / box.width * w, y0 - (event.clientY - from.y) / box.height * h, w, h]);
+      });
+      for (const over of ["pointerup", "pointercancel"]) this.stage.addEventListener(over, () => { from = null; });
+    }
+
+    within(x, y) {  // a place on the screen, as shares of the view's width and height
+      const box = this.svg.getBoundingClientRect();
+      return [(x - box.left) / box.width, (y - box.top) / box.height];
+    }
+
+    see([x, y, w, h]) {
+      const [x0, y0, w0, h0] = this.frame0;
+      this.view = w >= w0 * 0.999 ? this.frame0
+        : [Math.min(Math.max(x, x0), x0 + w0 - w), Math.min(Math.max(y, y0), y0 + h0 - h), w, h];
+      this.svg.setAttribute("viewBox", this.view.join(" "));
+      this.classList.toggle("is-close", this.view !== this.frame0);
+    }
+
+    closer(by, fx, fy, tx = 0.5, ty = 0.5) {  // the place at fx, fy comes to tx, ty
+      this.pause();
+      const [x, y, w, h] = this.view, [, , w0, h0] = this.frame0;
+      const to = Math.min(Math.max(w / by, w0 / 40), w0), high = to * h0 / w0;
+      this.see([x + fx * w - tx * to, y + fy * h - ty * high, to, high]);
+    }
+
+    middle() {  // of the marked part, or null
+      const mark = this.root.querySelector(".player-mark");
+      if (!mark) return null;
+      const box = mark.getBoundingClientRect();
+      return this.within(box.left + box.width / 2, box.top + box.height / 2);
+    }
+
+    zoomin() {
+      const at = this.middle();
+      this.closer(1.6, ...(at && at.every((f) => f >= 0 && f <= 1) ? at : [0.5, 0.5]));
+    }
+    zoomout() { this.closer(1 / 1.6, 0.5, 0.5); }
+    whole() { this.see(this.frame0); }
 
     seen(el) { return el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }
 
@@ -123,6 +189,8 @@
         if (el.hasAttribute("transform")) mark.setAttribute("transform", el.getAttribute("transform"));
         el.after(mark);
       }
+      const at = this.view !== this.frame0 && this.middle();
+      if (at && at.some((f) => f < 0 || f > 1)) this.closer(1, ...at);  // typed, and out of view
       this.dispatchEvent(new CustomEvent("player:part", { bubbles: true, detail: { id, kind, data: { ...data } } }));
     }
 
@@ -132,6 +200,7 @@
     }
 
     seek(to) {
+      if (this.view !== this.frame0) this.whole();
       this.now = Math.min(Math.max(to, 0), this.lasts);
       const at = Math.min(this.now, this.lasts - LAST) * 1000;
       this.moves.forEach((a) => { a.currentTime = at; });

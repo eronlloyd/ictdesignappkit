@@ -85,3 +85,10 @@ def test_a_part_can_be_typed_as_well_as_clicked():
     html = shown()
     assert '<div class="player-part" hidden>' in html  # until the script knows the parts
     assert '<label>Part <input name="part"' in html
+
+
+def test_a_viewer_can_look_closer():
+    html = shown()
+    assert '<div class="player-look" role="group" aria-label="Look closer: ' in html
+    for does in ("zoomin", "zoomout", "whole"):
+        assert f'data-do="{does}"' in html
