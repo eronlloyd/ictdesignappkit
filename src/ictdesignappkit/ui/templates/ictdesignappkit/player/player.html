@@ -1,4 +1,4 @@
-{% load l10n %}<ict-player class="player"{% if not steps %} hidden{% endif %}>
+{% load l10n %}<ict-player class="player"{% if detail %} data-detail="{{ detail }}" data-detail-kind="{{ detail_kind }}" data-detail-scale="{{ detail_scale|unlocalize }}"{% endif %}{% if not steps %} hidden{% endif %}>
   <div class="player-stage" role="img" aria-label="{{ label }}"><img src="{{ src }}" alt=""></div>
   <p class="player-caption" aria-live="polite"></p>
   <div class="player-controls" role="group" aria-label="Play: {{ label }}" hidden>

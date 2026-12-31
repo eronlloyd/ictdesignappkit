@@ -123,3 +123,12 @@ def test_a_question_goes_to_the_server_and_its_answer_stays_there():
     assert "player-question" not in shown()
     with pytest.raises(ValueError, match="check"):
         shown("questions=asked", asked=asked)
+
+
+def test_detail_on_demand_needs_its_kind_and_scale():
+    html = shown("detail=at detail_kind='rack' detail_scale=30", at="/rack/?hall=1&b=2")
+    assert 'data-detail="/rack/?hall=1&amp;b=2" data-detail-kind="rack"' in html
+    assert 'data-detail-scale="30"' in html
+    assert "data-detail" not in shown()
+    with pytest.raises(ValueError, match="detail_scale"):
+        shown("detail='/rack/' detail_kind='rack'")
