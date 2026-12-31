@@ -51,6 +51,10 @@ are where the middle of the thing is held, and `reach` how near an edge must be 
 `problems`, `action` and `kept`, the values to send again with the `reason`. Check the reason is there on
 the server too.
 
+When one of the problems is a code requirement, also give it `requirement`. It then asks who approved it, in
+`approved_by`, which may come back empty: the approval can come later, so keep the design's list of what
+still needs one.
+
 ## By keyboard
 
 Press a palette button with Enter, move with the arrow keys (Shift for bigger steps), press Enter to

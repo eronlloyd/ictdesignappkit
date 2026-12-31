@@ -34,6 +34,15 @@ def test_a_broken_rule_is_a_question_with_a_reason():
     assert 'name="at_x" value="left 6 in from &quot;R2&quot;"' in html
     assert re.search(r'name="reason"[^>]* required', html)
     assert "data-canvas-forget" in html
+    assert "approved_by" not in html
+
+
+def test_a_code_requirement_also_asks_who_approved_it_but_not_that_someone_did():
+    more = {"what": "R3", "action": "/drop", "kept": {}, "requirement": True}
+    html = render_to_string(HERE + "keep.html", {"problems": [{"message": "Short."}], **more})
+    field = re.search(r'<input name="approved_by"[^>]*>', html)[0]
+    assert "required" not in field
+    assert f'id="{re.search(r"aria-describedby=.([\w-]+)", field)[1]}"' in html
 
 
 def test_the_script_is_a_file_with_nothing_inline_and_writes_no_html():
