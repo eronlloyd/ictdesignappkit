@@ -99,6 +99,10 @@ Outlines stay thin however close the view or the animation's camera is, while wo
 drawing until they can be read. A line that has a width of its own, wider than 1/800 of the drawing,
 keeps its true width: a tray, for example.
 
+A style with `scales` in the library shows its shapes in that range of scales only, here as on a
+sheet: bundles from afar, cables up close. A part that is hidden now can still be read by typing its
+name.
+
 ## How it behaves
 
 - **Next step** and **Previous step** show what a step comes to while it is paused, and play from the
