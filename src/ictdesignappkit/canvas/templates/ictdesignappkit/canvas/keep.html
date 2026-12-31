@@ -1,12 +1,15 @@
 {% comment %}
 What a drop that breaks a rule is answered with: what is wrong, and a form to keep it anyway with the
 reason. It warns and doesn't block. Context: `what` (the thing, such as "R3"), `problems` (each with a
-`message`), `action` (the address to post to) and `kept` (names and values to send again).
+`message`), `action` (the address to post to) and `kept` (names and values to send again). With
+`requirement`, one of them is a code requirement, and it asks who approved it too, in `approved_by`.
 {% endcomment %}
 <form class="canvas-keep" hx-post="{{ action }}" hx-target="[data-canvas-answer]" aria-labelledby="canvas-keep-h">
   <p id="canvas-keep-h"><strong>{{ what }} breaks {{ problems|length|pluralize:"a rule,these rules" }} there:</strong></p>
   <ul>{% for p in problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
   {% for name, value in kept.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   <label>Why keep it there? <input name="reason" maxlength="300" required autofocus></label>
+  {% if requirement %}<label>Who approved it? <input name="approved_by" maxlength="100" aria-describedby="canvas-keep-code"></label>
+  <span id="canvas-keep-code">A code requirement needs approval. Leave this empty if there is none yet.</span>{% endif %}
   <p><button>Keep it, with this reason</button> <button type="button" data-canvas-forget>Don't place it</button></p>
 </form>
