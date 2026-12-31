@@ -8,6 +8,7 @@
   let made = 0;  // players on the page, to give each list of parts an id
   const words = (key) => key.replace(/[A-Z]/g, (m) => ` ${m.toLowerCase()}`).replace(/[_-]/g, " ");
   const THIN = 1.5;  // pixels
+  const MOST = 60;  // parts whose detail is kept at once
   const LAST = 0.01;  // seconds before a step's end, when what it added is still there
 
   class Player extends HTMLElement {
@@ -202,6 +203,10 @@
 
     thin() {
       if (!this.moved) return;
+      if (this.dataset.detail) {  // once the view has come to rest
+        clearTimeout(this.rest);
+        this.rest = setTimeout(() => this.fetchDetail(), 250);
+      }
       // Pixels to a unit now, with the camera's part in it, and with the whole drawing in view
       const now = this.moved.getScreenCTM()?.a, whole = this.svg.getBoundingClientRect().width / this.frame0[2];
       if (!now || !whole || Math.abs(now / this.thinned - 1) < 0.05) return;  // too little to see
@@ -214,6 +219,51 @@
       this.details.forEach(({ el, from, to }) => {
         el.style.display = paper >= from * 0.98 && paper <= to * 1.02 ? "" : "none";
       });
+    }
+
+    // --- what is inside the parts in view, fetched when the view is close enough to see it ---
+    async fetchDetail() {
+      if (this.running || !this.isConnected) return;
+      const { detail, detailKind, detailScale } = this.dataset;
+      this.inside ??= new Map();  // a part's id to the group with its detail, newest last
+      const near = 96 / 25.4 / this.moved.getScreenCTM()?.a <= Number(detailScale) * 1.02;
+      for (const g of this.inside.values()) if (g) g.style.display = near ? "" : "none";
+      if (!near) return;
+      const view = this.stage.getBoundingClientRect(), mid = [view.x + view.width / 2, view.y + view.height / 2];
+      const parts = new Map();  // by id, each once: a part's label can be a group of its own, after it
+      for (const el of this.svg.querySelectorAll(`g[data-id][data-kind="${CSS.escape(detailKind)}"]`)) {
+        if (!parts.has(el.dataset.id) && this.seen(el)) parts.set(el.dataset.id, el);
+      }
+      const wanted = [...parts.values()]
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.right > view.left && box.left < view.right && box.bottom > view.top && box.top < view.bottom)
+        .map(({ el, box }) => ({ el, far: Math.hypot(box.x + box.width / 2 - mid[0], box.y + box.height / 2 - mid[1]) }))
+        .sort((a, b) => a.far - b.far).slice(0, MOST);
+      await Promise.all(wanted.map(({ el }) => this.fill(el, detail)));
+      const now = new Set(wanted.map(({ el }) => el.dataset.id));
+      for (const [id, g] of this.inside) {
+        if (this.inside.size <= MOST) break;
+        if (!now.has(id)) { g?.remove(); this.inside.delete(id); }
+      }
+    }
+
+    async fill(el, address) {
+      const { id } = el.dataset;
+      if (this.inside.has(id)) return;
+      this.inside.set(id, null);  // asked for
+      const url = new URL(address, document.baseURI);
+      url.searchParams.set("part", id);
+      const answer = await fetch(url).catch(() => null);
+      if (!answer || !answer.ok) { this.inside.delete(id); return; }
+      if (answer.status === 204) return;  // there is nothing inside
+      const drawn = new DOMParser().parseFromString(await answer.text(), "image/svg+xml").documentElement;
+      if (drawn.localName !== "svg" || !this.inside.has(id)) return;
+      const g = document.createElementNS(NS, "g");
+      drawn.querySelectorAll("style").forEach((s) => s.remove());
+      g.append(...[...drawn.childNodes].map((n) => document.adoptNode(n)));
+      const over = el.querySelector(":scope > .player-mark, :scope > .player-picked");
+      el.insertBefore(g, over);
+      this.inside.set(id, g);
     }
 
     within(x, y) {  // a place on the screen, as shares of the view's width and height

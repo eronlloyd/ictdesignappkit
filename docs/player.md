@@ -103,6 +103,22 @@ A style with `scales` in the library shows its shapes in that range of scales on
 sheet: bundles from afar, cables up close. A part that is hidden now can still be read by typing its
 name.
 
+## Detail on demand
+
+A hall's cables are too many to send with the drawing. Give the address of a view that draws what is
+inside one part, and the player asks for it only for the parts in view, once they are close enough:
+
+```django
+{% player "/hall.svg" story "How the hall is planned" moments=moments detail="/rack/" detail_kind="rack" detail_scale=30 %}
+```
+
+At 1:30 and closer, the player sends `GET /rack/?part=rack:A1` for each rack in view and puts the
+answer inside that rack. The view answers with an SVG in the units and place of the whole drawing, or
+with status 204 when there is nothing inside. Give each its own `id_prefix`, so that their ids can't
+clash. At most 60 parts are kept at once, the nearest to the middle first, and nothing is asked for
+while the animation plays. A person who can't see it finds the same by the part's name, if the page
+answers `player:part` with it.
+
 ## How it behaves
 
 - **Next step** and **Previous step** show what a step comes to while it is paused, and play from the
