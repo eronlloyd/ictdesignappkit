@@ -192,6 +192,10 @@
         if (!(Number(w) > 0 && Number(w) <= this.frame0[2] / 800)) continue;
         sheet.insertRule(`[stroke-width="${w}"] { stroke-width: min(${w}px, max(${w}px / var(--close, 1), var(--thin, ${w}px))); }`, sheet.cssRules.length);
       }
+      this.details = [...this.svg.querySelectorAll("[data-scales]")].map((el) => {
+        const [from, to] = el.dataset.scales.split(" ").map(Number);
+        return { el, from, to };
+      });
       this.moved = this.svg.querySelector('[data-kind="camera"] > g > g') || this.svg;
       new ResizeObserver(() => this.thin()).observe(this.stage);
     }
@@ -204,6 +208,12 @@
       this.thinned = now;
       this.svg.style.setProperty("--close", Math.max(now / whole, 1));
       this.svg.style.setProperty("--thin", `${THIN / now}px`);
+      // Detail that belongs at this scale: its range is in units of the drawing to a millimeter on
+      // paper, at CSS's 96 pixels to an inch. A little wider, so ranges that meet leave no gap.
+      const paper = 96 / 25.4 / now;
+      this.details.forEach(({ el, from, to }) => {
+        el.style.display = paper >= from * 0.98 && paper <= to * 1.02 ? "" : "none";
+      });
     }
 
     within(x, y) {  // a place on the screen, as shares of the view's width and height
@@ -231,6 +241,7 @@
       const mark = this.root.querySelector(".player-mark");
       if (!mark) return null;
       const box = mark.getBoundingClientRect();
+      if (!box.width && !box.height) return null;  // hidden at this scale
       return this.within(box.left + box.width / 2, box.top + box.height / 2);
     }
 
