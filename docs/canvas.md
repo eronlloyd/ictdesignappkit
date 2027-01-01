@@ -108,6 +108,28 @@ The box is drawn at once. The snap address is asked for what is wrong there when
 for a moment, and the drop is worked out on the server as before. Leave `rest` alone to have the server
 asked on every move.
 
+## A page that answers for itself
+
+A page that holds the design, in a worker say, needs no views. Leave out `snap` and `drop`. Before each
+question `canvas.js` sends `canvas:ask`, with the same `detail` as `canvas:move`: set `detail.answer` to what the
+snap address would have said, or to a promise of it. For a drop, listen for the form's `submit`:
+
+```js
+document.addEventListener("canvas:ask", ({ detail }) => {
+  detail.answer = ask(detail);  // yours: a promise of {box, why, problems}
+});
+document.querySelector("[data-canvas-moves]").addEventListener("submit", (event) => {
+  event.preventDefault();
+  move(new FormData(event.target));  // yours
+});
+```
+
+The ghost stays in sight after a drop until the drawing is replaced or something is put in
+`data-canvas-answer`, so do one of them also when the move fails.
+
+With several drawings on a page, each in its own `data-canvas`, a part moves in the one that holds it. A tool
+from the palette goes to the first.
+
 ## By keyboard
 
 Press a palette button with Enter, move with the arrow keys (Shift for bigger steps), press Enter to

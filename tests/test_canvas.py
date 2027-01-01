@@ -35,6 +35,9 @@ def test_the_form_for_moving_parts_has_what_the_script_fills():
     beside = render_to_string(HERE + "moves.html", {**more, "palette": True})
     assert "data-canvas-answer></div>" not in beside
     assert 'role="status"' not in beside
+    own = render_to_string(HERE + "moves.html", {"parts": "g"})
+    assert 'data-canvas-snap=""' in own
+    assert "hx-" not in own.split(">")[0]
 
 
 def test_a_broken_rule_is_a_question_with_a_reason():

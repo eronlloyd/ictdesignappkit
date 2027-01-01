@@ -13,7 +13,8 @@
  * file is wrong, the worst it can do is show or send the wrong place, and the server checks that too.
  *
  * What it needs on the page:
- *   [data-canvas]          holds the drawing, one <svg>
+ *   [data-canvas]          holds the drawing, one <svg>. A page can have several: a part moves in its
+ *                          own, and a tool goes to the first
  *   [data-canvas-form]     the palette's form, with fields tool, x, y and reach
  *   [data-canvas-tool]     a palette button
  *   [data-canvas-moves]    the form for parts that can be moved, with fields name, x, y and reach. Its
@@ -27,6 +28,8 @@
  * If it prevents the event, the part stays.
  * A page answers `canvas:move` by setting `detail.rest` to {box: [x0, y0, x1, y1]} for the `tool`
  * or `name`, `x`, `y` and `reach` in its `detail`.
+ * A page that can answer for the server hears `canvas:ask`, with the same `detail`, and sets `detail.answer`
+ * to what the snap address would say, or a promise of it.
  * The snap address answers {box: [x0, y0, x1, y1], why: [text], problems: [{message}]} or {error}. */
 
 const CATCH_PX = 12; // how near the pointer must be, on screen, to catch an edge
@@ -35,7 +38,9 @@ const REST_MS = 80; // how long a tool is still before asking, when the page sho
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 const find = (name) => document.querySelector(`[data-canvas${name}]`);
-const drawing = () => document.querySelector("[data-canvas] svg");
+
+let canvas = null; // the one that holds the part being moved; a tool goes to the page's first
+const drawing = () => (canvas && canvas.isConnected ? canvas.querySelector("svg") : document.querySelector("[data-canvas] svg"));
 
 let carried = null; // {button or part, form, x, y, reach, over, dragging}: what is being carried, and where
 let ghost = null;
@@ -62,6 +67,7 @@ function isOver(event) {
 
 function pickUp(button) {
   putDown();
+  canvas = null;
   if (!drawing()) return;
   const view = drawing().viewBox.baseVal;
   carried = { button, form: find("-form"), x: view.x + view.width / 2, y: view.y + view.height / 2, reach: 0, over: false, dragging: false };
@@ -83,20 +89,21 @@ function boxOf(part) {
 
 const partUnder = (target) => {
   const form = find("-moves");
-  const part = form && drawing() && target.closest && target.closest(form.dataset.canvasMoves);
-  return part && drawing().contains(part) ? part : null;
+  const part = form && target.closest && target.closest(form.dataset.canvasMoves);
+  return part && part.closest("[data-canvas] svg") ? part : null;
 };
 
 // Take hold of a part. It is put down again if it isn't dragged, so a click on it stays a click.
 function grab(part) {
   putDown();
+  canvas = part.closest("[data-canvas]");
   const detail = { part, name: part.dataset.name || "", parts: [part], along: "xy", step: 0, ready: null };
   if (!document.dispatchEvent(new CustomEvent("canvas:grab", { detail, cancelable: true }))) return;
   const boxes = detail.parts.map(boxOf);
-  const low = (i) => Math.min(...boxes.map((b) => b[i])), high = (i) => Math.max(...boxes.map((b) => b[i]));
-  const home = [(low(0) + high(2)) / 2, (low(1) + high(3)) / 2];
+  const box = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...boxes.map((b) => b[i])));
+  const home = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
   const { name, along, step } = detail;
-  const held = { part, name, along, step, boxes, home, form: find("-moves"), x: home[0], y: home[1], reach: 0, over: false, dragging: false };
+  const held = { part, name, along, step, boxes, box, home, form: find("-moves"), x: home[0], y: home[1], reach: 0, over: false, dragging: false };
   carried = held;
   last = part;
   Promise.resolve(detail.ready).then(() => { if (carried === held && held.over) moved(); }, () => {});
@@ -127,13 +134,30 @@ function moved() {
   if (part && !part.isConnected) { putDown(); return; } // the drawing was made again meanwhile
   const detail = { tool: button ? button.dataset.canvasTool : "", name, x, y, reach, rest: null };
   document.dispatchEvent(new CustomEvent("canvas:move", { detail }));
-  if (!detail.rest) { carried.rest = ""; ask(); return; }
+  if (!detail.rest) {
+    carried.rest = "";
+    // Until the first answer, a part is shown where it is held.
+    if (part && !ghost) draw({ box: carried.box.map((at, i) => at + (i % 2 ? y - carried.home[1] : x - carried.home[0])) });
+    ask();
+    return;
+  }
   const rest = detail.rest.box.join();
   if (rest === carried.rest && ghost) return; // the answer that is shown still holds
   carried.rest = rest;
   draw(detail.rest);
   clearTimeout(resting);
   resting = setTimeout(ask, REST_MS);
+}
+
+// The page's own answer, if it gives one, or else the server's.
+async function answerTo(form, now) {
+  const { x, y, reach, button, name = "" } = carried;
+  const detail = { tool: button ? button.dataset.canvasTool : "", name, x, y, reach, answer: null };
+  document.dispatchEvent(new CustomEvent("canvas:ask", { detail }));
+  const own = await detail.answer;
+  if (own) return own;
+  if (!form.dataset.canvasSnap) throw new Error("no snap address");
+  return fetch(`${form.dataset.canvasSnap}?${now}`).then((r) => r.json());
 }
 
 // One question at a time: moves made meanwhile are asked about once it is answered.
@@ -148,7 +172,7 @@ async function ask() {
     if (now === was) break;
     was = now;
     const { rest } = carried;
-    const answer = await fetch(`${form.dataset.canvasSnap}?${now}`).then((r) => r.json()).catch(() => ({ error: "The server didn't answer." }));
+    const answer = await answerTo(form, now).catch(() => ({ error: form.dataset.canvasSnap ? "The server didn't answer." : "There was no answer." }));
     if (carried && carried.over && carried.rest === rest) show(answer); // or it has left that place
   }
   asking = false;
