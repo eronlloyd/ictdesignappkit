@@ -6,7 +6,7 @@ address a drop is posted to), each left out by a page that answers `canvas:ask` 
 the answer). Without JavaScript nothing here works, so give the page a form that moves the same things
 by typing.
 {% endcomment %}
-<form data-canvas-moves="{{ parts }}" data-canvas-snap="{{ snap }}" {% if drop %}hx-post="{{ drop }}" hx-target="[data-canvas-answer]"{% endif %}{% if include %} hx-include="{{ include }}"{% endif %}>
+<form data-canvas-moves="{{ parts|force_escape }}" data-canvas-snap="{{ snap }}" {% if drop %}hx-post="{{ drop }}" hx-target="[data-canvas-answer]"{% endif %}{% if include %} hx-include="{{ include }}"{% endif %}>
   <input type="hidden" name="name"><input type="hidden" name="x"><input type="hidden" name="y"><input type="hidden" name="reach">
   <p>Drag a part to move it. By keyboard: go to one with Tab, move it with the arrows (Shift for bigger steps), then Enter to place it or Escape to stop.</p>
 </form>

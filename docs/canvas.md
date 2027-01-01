@@ -67,6 +67,10 @@ Include the form for it, with the selector of the parts that move. It works besi
 The two views are as above, with `name` in place of `tool`: the part's `data-name`. `x` and `y` are where its
 middle is held. A click on a part is still a click, and the page's own scripts get it.
 
+A floor plan from the library draws a row twice, its cabinets on one layer and its name on another. Leave the
+names out of the selector: `[data-kind="row"]:not([data-layer$="/labels"] *)`. What is drawn over a part, such
+as trays and names, catches the press, so give those layers `pointer-events: none` while parts can be moved.
+
 When a part is taken hold of, `canvas.js` sends `canvas:grab` on the document. Change its `detail` to say
 more, or prevent the event to keep the part where it is:
 

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from django.contrib.staticfiles import finders
+from django.template import Context, Template
 from django.template.loader import render_to_string
 
 from ictdesignappkit.canvas import Tool
@@ -38,6 +39,13 @@ def test_the_form_for_moving_parts_has_what_the_script_fills():
     own = render_to_string(HERE + "moves.html", {"parts": "g"})
     assert 'data-canvas-snap=""' in own
     assert "hx-" not in own.split(">")[0]
+
+
+def test_a_selector_written_in_the_include_keeps_its_quotes():
+    """Django takes text written in a template as safe, so it isn't escaped by itself."""
+    tag = "{% include '" + HERE + """moves.html' with parts='[data-kind="item"]' %}"""
+    html = Template(tag).render(Context())
+    assert 'data-canvas-moves="[data-kind=&quot;item&quot;]" data-canvas-snap' in html
 
 
 def test_a_broken_rule_is_a_question_with_a_reason():
