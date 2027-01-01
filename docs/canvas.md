@@ -55,6 +55,22 @@ When one of the problems is a code requirement, also give it `requirement`. It t
 `approved_by`, which may come back empty: the approval can come later, so keep the design's list of what
 still needs one.
 
+## Keeping up with the pointer
+
+Asking the server on every move lags on a slow connection. A page that has the places a thing could stop
+at can answer itself. `canvas.js` sends `canvas:move` on the document for each move, with `tool`, `x`, `y`
+and `reach` in its `detail`. Set `detail.rest` to the `box` where it would stop, in the same turn:
+
+```js
+document.addEventListener("canvas:move", ({ detail }) => {
+  detail.rest = { box: nearest(detail) };  // yours, from a list the library made
+});
+```
+
+The box is drawn at once. The snap address is asked for what is wrong there when the thing has been still
+for a moment, and the drop is worked out on the server as before. Leave `rest` alone to have the server
+asked on every move.
+
 ## By keyboard
 
 Press a palette button with Enter, move with the arrow keys (Shift for bigger steps), press Enter to

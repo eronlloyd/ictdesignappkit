@@ -2,7 +2,9 @@
  *
  * What it does, in order:
  *   1. pick up  - a press on a palette button starts carrying that tool;
- *   2. ask      - each move fills the palette's form and asks the server where it would rest;
+ *   2. ask      - each move fills the palette's form and asks the server where it would rest. A page
+ *                 that knows the places already answers `canvas:move` itself, and the server is asked
+ *                 only once the tool rests;
  *   3. show     - the answer is drawn as a ghost (blue, or red when a rule is broken) and said;
  *   4. drop     - the form is sent, exactly as it was last asked about. HTMX does the rest.
  *
@@ -15,10 +17,13 @@
  *   [data-canvas-tool]     a palette button
  *   [data-canvas-said]     a line that is read out
  *   [data-canvas-answer]   where the server's answer to a drop goes
+ * A page answers `canvas:move` by setting `detail.rest` to {box: [x0, y0, x1, y1]} for the `tool`, `x`,
+ * `y` and `reach` in its `detail`.
  * The snap address answers {box: [x0, y0, x1, y1], why: [text], problems: [{message}]} or {error}. */
 
 const CATCH_PX = 12; // how near the pointer must be, on screen, to catch an edge
 const STEP_PX = 6; // how far an arrow key moves; five times as far with Shift
+const REST_MS = 80; // how long a tool is still before asking, when the page shows the places itself
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 const find = (name) => document.querySelector(`[data-canvas${name}]`);
@@ -27,6 +32,7 @@ const drawing = () => document.querySelector("[data-canvas] svg");
 let carried = null; // {button, x, y, reach, over, dragging}: what is being carried, and where
 let ghost = null;
 let asking = false;
+let resting = 0; // the timer until it has rested
 let lastButton = null;
 
 // --- places: from the screen to the drawing, which is in mm ---
@@ -57,6 +63,7 @@ function pickUp(button) {
 }
 
 function putDown() {
+  clearTimeout(resting);
   if (carried) carried.button.setAttribute("aria-pressed", "false");
   carried = null;
   document.body.classList.remove("canvas-carrying");
@@ -73,6 +80,20 @@ function fill() {
   elements.reach.value = carried.reach.toFixed(1);
 }
 
+// It moved, or something about it changed.
+function moved() {
+  const { x, y, reach, button } = carried;
+  const detail = { tool: button.dataset.canvasTool, x, y, reach, rest: null };
+  document.dispatchEvent(new CustomEvent("canvas:move", { detail }));
+  if (!detail.rest) { carried.rest = ""; ask(); return; }
+  const rest = detail.rest.box.join();
+  if (rest === carried.rest && ghost) return; // the answer that is shown still holds
+  carried.rest = rest;
+  draw(detail.rest);
+  clearTimeout(resting);
+  resting = setTimeout(ask, REST_MS);
+}
+
 // One question at a time: moves made meanwhile are asked about once it is answered.
 async function ask() {
   if (asking) return;
@@ -84,8 +105,9 @@ async function ask() {
     const now = new URLSearchParams(new FormData(form)).toString();
     if (now === was) break;
     was = now;
+    const { rest } = carried;
     const answer = await fetch(`${form.dataset.canvasSnap}?${now}`).then((r) => r.json()).catch(() => ({ error: "The server didn't answer." }));
-    if (carried && carried.over) show(answer);
+    if (carried && carried.over && carried.rest === rest) show(answer); // or it has left that place
   }
   asking = false;
 }
@@ -98,10 +120,15 @@ function hide() {
   if (find("-said")) find("-said").textContent = "";
 }
 
-function show({ box, why = [], problems = [], error }) {
-  hide();
+function show(answer) {
+  const { why = [], problems = [], error } = answer;
+  draw(answer);
   const lines = [why.join(", "), ...problems.map((p) => p.message)].filter(Boolean);
   find("-said").textContent = error || lines.map((line) => line.replace(/\.?$/, ".")).join(" ");
+}
+
+function draw({ box, problems = [] }) {
+  hide();
   if (!box) return;
   const svgns = "http://www.w3.org/2000/svg";
   const [x0, y0, x1, y1] = box;
@@ -158,7 +185,7 @@ window.addEventListener("pointermove", (event) => {
   if (!carried.over) { hide(); return; }
   [carried.x, carried.y] = placeOf(event);
   carried.reach = event.altKey ? 0 : CATCH_PX * mmPerPixel(); // Alt catches nothing
-  ask();
+  moved();
 }, early);
 
 window.addEventListener("pointerup", (event) => {
@@ -192,7 +219,7 @@ function startWithKeys(button) {
   pickUp(button);
   if (!carried) return;
   carried.over = true;
-  ask();
+  moved();
 }
 
 window.addEventListener("keydown", (event) => {
@@ -209,8 +236,8 @@ window.addEventListener("keydown", (event) => {
   carried.y = Math.min(Math.max(carried.y + dy * step, view.y), view.y + view.height);
   carried.reach = 0; // or small steps could never leave an edge
   carried.over = true;
-  ask();
+  moved();
 }, early);
 
 // A changed field, such as the way it faces, changes the answer.
-document.addEventListener("change", (event) => { if (carried && event.target.closest("[data-canvas-form]")) ask(); });
+document.addEventListener("change", (event) => { if (carried && event.target.closest("[data-canvas-form]")) moved(); });
