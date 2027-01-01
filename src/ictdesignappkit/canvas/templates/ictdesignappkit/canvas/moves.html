@@ -1,0 +1,14 @@
+{% comment %}
+The form that lets parts of the drawing be dragged. Context: `parts` (the selector of the parts that
+move, such as [data-kind="item"]), `snap` (the address that says where a part would rest), `drop` (the
+address a drop is posted to), `include` (an hx-include selector for more fields, optional) and
+`palette` (true when the page also includes palette.html, which has the status line and the place for
+the answer). Without JavaScript nothing here works, so give the page a form that moves the same things
+by typing.
+{% endcomment %}
+<form data-canvas-moves="{{ parts }}" data-canvas-snap="{{ snap }}" hx-post="{{ drop }}" hx-target="[data-canvas-answer]"{% if include %} hx-include="{{ include }}"{% endif %}>
+  <input type="hidden" name="name"><input type="hidden" name="x"><input type="hidden" name="y"><input type="hidden" name="reach">
+  <p>Drag a part to move it. By keyboard: go to one with Tab, move it with the arrows (Shift for bigger steps), then Enter to place it or Escape to stop.</p>
+</form>
+{% if not palette %}<p class="canvas-said" data-canvas-said role="status"></p>
+<div data-canvas-answer></div>{% endif %}

@@ -25,6 +25,18 @@ def test_the_palette_has_what_the_script_fills():
     assert "hx-include" not in html
 
 
+def test_the_form_for_moving_parts_has_what_the_script_fills():
+    more = {"parts": '[data-kind="item"]', "snap": "/where", "drop": "/move"}
+    html = render_to_string(HERE + "moves.html", more)
+    for name in ("name", "x", "y", "reach"):
+        assert f'<input type="hidden" name="{name}">' in html
+    assert 'data-canvas-moves="[data-kind=&quot;item&quot;]" data-canvas-snap="/where"' in html
+    assert html.count("data-canvas-answer></div>") == html.count('role="status"') == 1
+    beside = render_to_string(HERE + "moves.html", {**more, "palette": True})
+    assert "data-canvas-answer></div>" not in beside
+    assert 'role="status"' not in beside
+
+
 def test_a_broken_rule_is_a_question_with_a_reason():
     problems = [{"message": "R3 is 3 in short of the <36> in clearance."}]
     more = {"what": "R3", "action": "/drop", "kept": {"at_x": 'left 6 in from "R2"'}}

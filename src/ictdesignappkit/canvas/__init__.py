@@ -1,4 +1,4 @@
-"""Drag from a palette onto a drawing the library made: a proof of concept (#3).
+"""Drag from a palette onto a drawing the library made, or drag its parts: a proof of concept (#3).
 
 Three parts, each with one job:
 

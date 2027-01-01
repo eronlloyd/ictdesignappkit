@@ -1,6 +1,6 @@
 # Canvas
 
-Drag something from a palette onto a drawing the library made. This is an alpha: names may change.
+Drag something from a palette onto a drawing the library made, or move a part of it. This is an alpha: names may change.
 The plan is in [#3](https://github.com/eronlloyd/ictdesignappkit/issues/3).
 
 ## Who does what
@@ -55,17 +55,54 @@ When one of the problems is a code requirement, also give it `requirement`. It t
 `approved_by`, which may come back empty: the approval can come later, so keep the design's list of what
 still needs one.
 
+## Move what is in the drawing
+
+Include the form for it, with the selector of the parts that move. It works beside the palette
+(`palette=True`) or alone:
+
+```django
+{% include "ictdesignappkit/canvas/moves.html" with parts='[data-kind="item"]' snap="/room/where" drop="/room/move" %}
+```
+
+The two views are as above, with `name` in place of `tool`: the part's `data-name`. `x` and `y` are where its
+middle is held. A click on a part is still a click, and the page's own scripts get it.
+
+When a part is taken hold of, `canvas.js` sends `canvas:grab` on the document. Change its `detail` to say
+more, or prevent the event to keep the part where it is:
+
+| Field | What it is |
+| --- | --- |
+| `part`, `name` | The element, and the name that the form sends for it |
+| `parts` | The elements shown moving: add those that go along |
+| `along` | `"xy"`, or `"x"` or `"y"` for a part that moves one way only |
+| `step` | How far an arrow key moves it, in the drawing's units; six pixels unless given |
+| `ready` | A promise. When it is kept, `canvas:move` is sent once more, for places that came late |
+
+This moves a row of cabinets across a hall, with the rows in line with it:
+
+```js
+let held = null;
+document.addEventListener("canvas:grab", ({ detail }) => {
+  held = null;
+  detail.along = "y";
+  detail.parts = [...document.querySelectorAll(`[data-line="${detail.part.dataset.line}"]`)];
+  detail.ready = fetch(`/hall/places?name=${detail.name}`).then((r) => r.json()).then((places) => { held = places; });
+});
+```
+
 ## Keeping up with the pointer
 
 Asking the server on every move lags on a slow connection. A page that has the places a thing could stop
-at can answer itself. `canvas.js` sends `canvas:move` on the document for each move, with `tool`, `x`, `y`
-and `reach` in its `detail`. Set `detail.rest` to the `box` where it would stop, in the same turn:
+at can answer itself. `canvas.js` sends `canvas:move` on the document for each move, with `tool` or `name`, `x`,
+`y` and `reach` in its `detail`. Set `detail.rest` to the `box` where it would stop, in the same turn:
 
 ```js
 document.addEventListener("canvas:move", ({ detail }) => {
   detail.rest = { box: nearest(detail) };  // yours, from a list the library made
 });
 ```
+
+The library's `spaces.snapping`, in release 0.7, has a script that picks the place from such a list.
 
 The box is drawn at once. The snap address is asked for what is wrong there when the thing has been still
 for a moment, and the drop is worked out on the server as before. Leave `rest` alone to have the server
@@ -74,5 +111,6 @@ asked on every move.
 ## By keyboard
 
 Press a palette button with Enter, move with the arrow keys (Shift for bigger steps), press Enter to
-place it or Escape to stop. What is caught and what is wrong is in a status line that screen readers
+place it or Escape to stop. A part of the drawing that can have the focus moves with the arrow keys in the same
+way. What is caught and what is wrong is in a status line that screen readers
 read. Give the page a form that adds the same things by typing as well.
