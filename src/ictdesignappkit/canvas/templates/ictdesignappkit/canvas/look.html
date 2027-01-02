@@ -1,0 +1,9 @@
+{% comment %}
+The buttons that look closer at a drawing. Context: `controls` (the id of the element with
+`data-canvas-look` that holds the drawing). They need canvas/look.js.
+{% endcomment %}
+<div class="canvas-look" role="group" aria-label="Look closer">
+  <button type="button" data-canvas-zoom="in" aria-controls="{{ controls }}">Zoom in</button>
+  <button type="button" data-canvas-zoom="out" aria-controls="{{ controls }}">Zoom out</button>
+  <button type="button" data-canvas-zoom="all" aria-controls="{{ controls }}">Whole drawing</button>
+</div>

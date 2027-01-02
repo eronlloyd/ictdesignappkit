@@ -43,7 +43,10 @@ print([t.label for t in tools])
 ## The two views
 
 **Snap** answers a GET with JSON: `box`, the corners of the thing in the drawing's units; `why`, what it
-caught, in words; and `problems`, each with a `message`. Or it gives an `error` in words. `x` and `y`
+caught, in words; and `problems`, each with a `message`. Or it gives an `error` in words. A problem about a
+space, such as an aisle that is too narrow, can have that `space` (its corners) and a `measure` ("1,729 mm, at
+least 1,829 mm"): the space is outlined with the words in it. The library's `spaces.placing.Problem` has the
+space as `space_mm`, and `spaces.problem_marks.measure` writes the words, in release 0.7. `x` and `y`
 are where the middle of the thing is held, and `reach` how near an edge must be to catch.
 
 **Drop** answers a POST with HTML for `data-canvas-answer`. When the place breaks a rule, answer with
@@ -133,6 +136,24 @@ The ghost stays in sight after a drop until the drawing is replaced or something
 
 With several drawings on a page, each in its own `data-canvas`, a part moves in the one that holds it. A tool
 from the palette goes to the first.
+
+## Look closer
+
+On a large plan a pixel is many millimeters. Load `look.js`, mark the element that holds the drawing with
+`data-canvas-look` and an `id`, and include the buttons:
+
+```django
+<script type="module" src="{% static 'ictdesignappkit/canvas/look.js' %}"></script>
+{% include "ictdesignappkit/canvas/look.html" with controls="plan" %}
+<div id="plan" data-canvas data-canvas-look tabindex="0" role="region" aria-label="Plan">{{ svg }}</div>
+```
+
+**Zoom in**, **Zoom out** and **Whole drawing** work at any moment, and so does the wheel with Ctrl (Cmd on a
+Mac). Once zoomed in, drag an empty place to move about, or any part that doesn't move itself. With the focus
+on the drawing, `+`, `-` and `0` do what the buttons do, and the arrow keys move about. A part that gets the
+focus out of sight is brought into sight. When the drawing is made again, after a drop, the view stays.
+
+It works with or without `canvas.js`, and with several drawings on a page. The player has its own zoom.
 
 ## By keyboard
 

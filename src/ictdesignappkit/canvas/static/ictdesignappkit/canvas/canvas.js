@@ -30,9 +30,11 @@
  * or `name`, `x`, `y` and `reach` in its `detail`.
  * A page that can answer for the server hears `canvas:ask`, with the same `detail`, and sets `detail.answer`
  * to what the snap address would say, or a promise of it.
- * The snap address answers {box: [x0, y0, x1, y1], why: [text], problems: [{message}]} or {error}. */
+ * The snap address answers {box: [x0, y0, x1, y1], why: [text], problems: [{message}]} or {error}. A problem can
+ * have a `space`, [x0, y0, x1, y1], to outline with the ghost, and a `measure`, a few words to write in it. */
 
 const CATCH_PX = 12; // how near the pointer must be, on screen, to catch an edge
+const WORDS_PX = 14; // how tall the words in a space are
 const STEP_PX = 6; // how far an arrow key moves; five times as far with Shift
 const REST_MS = 80; // how long a tool is still before asking, when the page shows the places itself
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -61,6 +63,14 @@ function placeOf(event) {
 function isOver(event) {
   const box = drawing().getBoundingClientRect();
   return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+}
+
+// The whole drawing, also while look.js shows a part of it.
+function wholeView() {
+  const { canvasWhole } = drawing().dataset;
+  if (!canvasWhole) return drawing().viewBox.baseVal;
+  const [x, y, width, height] = canvasWhole.split(" ").map(Number);
+  return { x, y, width, height };
 }
 
 // --- 1. pick up, and put down ---
@@ -207,6 +217,22 @@ function draw({ box, problems = [] }) {
     for (const [k, v] of Object.entries({ x: x0 + by[0], y: y0 + by[1], width: x1 - x0, height: y1 - y0 })) rect.setAttribute(k, v);
     ghost.append(rect);
   }
+  for (const { space, measure } of problems) {
+    if (!space) continue;
+    const [x0, y0, x1, y1] = space;
+    const part = (tag, named) => {
+      const el = document.createElementNS(svgns, tag);
+      for (const [k, v] of Object.entries({ class: "canvas-space", ...named })) el.setAttribute(k, v);
+      ghost.append(el);
+      return el;
+    };
+    part("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+    // In the middle of what is in view, which is less than the whole space when it is zoomed.
+    const view = drawing().viewBox.baseVal;
+    const [x, y] = [[x0, x1, view.x, view.x + view.width], [y0, y1, view.y, view.y + view.height]]
+      .map(([from, to, low, high]) => (Math.max(from, low) + Math.min(to, high)) / 2);
+    if (measure) part("text", { x, y, "font-size": WORDS_PX * mmPerPixel(), "text-anchor": "middle", "dominant-baseline": "central" }).textContent = measure;
+  }
   drawing().append(ghost);
 }
 
@@ -348,7 +374,7 @@ window.addEventListener("keydown", (event) => {
   if (carried.part && carried.dragging) return;
   const { along = "xy" } = carried;
   const step = (carried.step || STEP_PX * mmPerPixel()) * (event.shiftKey ? 5 : 1);
-  const view = drawing().viewBox.baseVal;
+  const view = wholeView();
   const [dx, dy] = ARROWS[event.key].map((d, i) => (along.includes("xy"[i]) ? d : 0));
   carried.x = Math.min(Math.max(carried.x + dx * step, view.x), view.x + view.width);
   carried.y = Math.min(Math.max(carried.y + dy * step, view.y), view.y + view.height);

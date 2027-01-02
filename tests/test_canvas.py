@@ -73,3 +73,12 @@ def test_the_script_is_a_file_with_nothing_inline_and_writes_no_html():
     assert finders.find(HERE + "canvas.css")
     assert "innerHTML" not in js
     assert "eval(" not in js
+
+
+def test_the_buttons_to_look_closer_name_the_drawing_they_look_at():
+    html = render_to_string(HERE + "look.html", {"controls": "plan-1"})
+    assert re.findall(r'data-canvas-zoom="(\w+)"', html) == ["in", "out", "all"]
+    assert html.count('aria-controls="plan-1"') == 3
+    js = Path(finders.find(HERE + "look.js")).read_text()
+    assert all(f"  {way}: (holder, look)" in js for way in ("in", "out", "all"))
+    assert "innerHTML" not in js
