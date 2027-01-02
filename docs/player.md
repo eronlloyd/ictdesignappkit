@@ -59,6 +59,10 @@ and `data`. So a page can say more about it with HTMX alone:
 <div hx-get="/part/" hx-trigger="player:part from:body" hx-include="[name=part]"></div>
 ```
 
+**Every part shown now, in words** lists what is there at this moment, by kind, and a button for each part
+reads it out as a click would. It has what is too small to be drawn from this far, so nobody has to look
+closer, or see the drawing, to get the same information.
+
 ## Asking a question
 
 A question is asked when its step is over: the player stops there, and a person answers by clicking
@@ -116,8 +120,8 @@ At 1:30 and closer, the player sends `GET /rack/?part=rack:A1` for each rack in 
 answer inside that rack. The view answers with an SVG in the units and place of the whole drawing, or
 with status 204 when there is nothing inside. Give each its own `id_prefix`, so that their ids can't
 clash. At most 60 parts are kept at once, the nearest to the middle first, and nothing is asked for
-while the animation plays. A person who can't see it finds the same by the part's name, if the page
-answers `player:part` with it.
+while the animation plays. Picking a part, by name or from the list, asks for the same and says what is inside it in
+words, however far away the view is.
 
 ## How it behaves
 
