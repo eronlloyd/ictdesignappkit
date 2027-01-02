@@ -128,14 +128,13 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 
-// A part that gets the focus out of sight comes into sight.
+// A part that gets the focus by keyboard, out of sight, comes into sight. One that is pressed stays put.
 document.addEventListener("focusin", ({ target }) => {
   const holder = holderOf(target), look = holder && target !== holder && lookOf(holder);
-  if (!look || !closeUp(look) || !look.svg.contains(target)) return;
+  if (!look || !closeUp(look) || !look.svg.contains(target) || !target.matches(":focus-visible")) return;
   const box = target.getBoundingClientRect(), sheet = look.svg.getBoundingClientRect();
-  const [clientX, clientY] = [box.x + box.width / 2, box.y + box.height / 2];
-  if (clientX >= sheet.left && clientX <= sheet.right && clientY >= sheet.top && clientY <= sheet.bottom) return;
-  const [x, y] = placeOf(look, { clientX, clientY });
+  if (box.right > sheet.left && box.left < sheet.right && box.bottom > sheet.top && box.top < sheet.bottom) return;
+  const [x, y] = placeOf(look, { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 });
   see(holder, look, [x - look.view[2] / 2, y - look.view[3] / 2, look.view[2]]);
 });
 
