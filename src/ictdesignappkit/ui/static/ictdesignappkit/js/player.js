@@ -7,8 +7,10 @@
   const NS = "http://www.w3.org/2000/svg";
   let made = 0;  // players on the page, to give each list of parts an id
   const words = (key) => key.replace(/[A-Z]/g, (m) => ` ${m.toLowerCase()}`).replace(/[_-]/g, " ");
+  const titled = (el) => [...el.children].find((c) => c.localName === "title")?.textContent || "";
   const THIN = 1.5;  // pixels
   const MOST = 60;  // parts whose detail is kept at once
+  const LISTED = 200;  // parts of one kind that are listed at once
   const LAST = 0.01;  // seconds before a step's end, when what it added is still there
 
   class Player extends HTMLElement {
@@ -105,6 +107,57 @@
         if (this.asked && found) this.answer(found);
       });
       this.panel.hidden = false;
+      const listed = this.querySelector(".player-list");
+      listed.addEventListener("toggle", () => this.list());
+      listed.hidden = false;
+    }
+
+    // --- every part that is there at this moment, in words, also those too small to be drawn from
+    // this far: the same information without looking closer ---
+    list() {
+      const listed = this.querySelector(".player-list"), told = listed.querySelector("div");
+      if (!listed.open || this.running) return;
+      const kinds = new Map(), had = new Set();
+      for (const el of this.root.querySelectorAll("[data-id]")) {
+        const { id, kind = "part" } = el.dataset;
+        if (had.has(id) || !this.there(el)) continue;
+        had.add(id);
+        if (!kinds.has(kind)) kinds.set(kind, []);
+        kinds.get(kind).push(el);
+      }
+      const open = new Set([...told.querySelectorAll("details[open]")].map((d) => d.dataset.kind));
+      const at = told.contains(document.activeElement) && document.activeElement.dataset.part;
+      told.replaceChildren(...[...kinds].map(([kind, parts]) => {
+        const group = document.createElement("details"), items = document.createElement("ul");
+        group.dataset.kind = kind;
+        group.open = open.has(kind);
+        group.append(Object.assign(document.createElement("summary"), { textContent: `${words(kind)}: ${parts.length}` }), items);
+        const fill = () => {
+          if (!group.open || items.children.length) return;
+          items.append(...parts.slice(0, LISTED).map((el) => {
+            const item = document.createElement("li"), button = document.createElement("button");
+            button.type = "button";
+            button.dataset.part = el.dataset.id;
+            button.textContent = titled(el) || el.dataset.id;
+            button.addEventListener("click", () => this.pick(el));
+            item.append(button);
+            return item;
+          }));
+          if (parts.length > LISTED) items.append(Object.assign(document.createElement("li"), { textContent: `and ${parts.length - LISTED} more, to type by name` }));
+        };
+        group.addEventListener("toggle", fill);
+        fill();
+        return group;
+      }));
+      if (at) told.querySelector(`[data-part="${CSS.escape(at)}"]`)?.focus();
+    }
+
+    there(el) {  // at this moment of the animation, whatever the scale
+      for (let up = el; up && up !== this.svg; up = up.parentElement) {
+        const { opacity, visibility } = getComputedStyle(up);
+        if (opacity === "0" || visibility === "hidden") return false;
+      }
+      return true;
     }
 
     mark(el, name) {  // a frame around a part, that moves and fades with it
@@ -266,6 +319,20 @@
       this.inside.set(id, g);
     }
 
+    // What is inside a part that was picked, in words, however far away the view is.
+    async tellInside(el, told) {
+      this.inside ??= new Map();
+      await this.fill(el, this.dataset.detail);
+      const g = this.inside.get(el.dataset.id);
+      if (!g) return;
+      if (96 / 25.4 / this.moved.getScreenCTM()?.a > Number(this.dataset.detailScale) * 1.02) g.style.display = "none";
+      if (!this.root.querySelector(".player-mark") || this.picked !== el) return;  // another was picked meanwhile
+      const names = [...new Set([...g.querySelectorAll("[data-id]")].map((one) => titled(one) || one.dataset.id))];
+      if (!names.length) return;
+      const more = names.length > LISTED ? ` and ${names.length - LISTED} more` : "";
+      told.append(Object.assign(document.createElement("p"), { textContent: `Inside: ${names.slice(0, LISTED).join(", ")}${more}.` }));
+    }
+
     within(x, y) {  // a place on the screen, as shares of the view's width and height
       const box = this.svg.getBoundingClientRect();
       return [(x - box.left) / box.width, (y - box.top) / box.height];
@@ -316,9 +383,10 @@
       if (!typed) input.value = el ? el.dataset.id : "";
       if (!el) return;
       this.pause();
+      this.picked = el;
       const { id, kind = "", ifcGuid, ...data } = el.dataset;
-      const title = [...el.children].find((c) => c.localName === "title");
-      const rows = Object.entries({ ...(title && { name: title.textContent }), ...(kind && { kind: words(kind) }), ...data });
+      const title = titled(el);
+      const rows = Object.entries({ ...(title && { name: title }), ...(kind && { kind: words(kind) }), ...data });
       const list = document.createElement("dl");
       for (const [key, value] of rows) {
         const row = document.createElement("div");
@@ -327,6 +395,7 @@
         list.append(row);
       }
       told.append(list);
+      if (this.dataset.detail && kind === this.dataset.detailKind) this.tellInside(el, told);
       this.mark(el, "player-mark");
       const at = this.view !== this.frame0 && this.middle();
       if (at && at.some((f) => f < 0 || f > 1)) this.closer(1, ...at);  // typed, and out of view
@@ -346,6 +415,7 @@
       this.thin();
       this.slider.value = this.now;
       const n = this.at(), { to: ends, ask } = this.steps[n];
+      if (!this.running) this.list();
       this.ask(ask && this.now >= ends - LAST * 1.5 ? ask : null);
       if (n === this.shown) return;
       this.shown = n;
@@ -360,7 +430,9 @@
     pause() {
       cancelAnimationFrame(this.frame);
       clearTimeout(this.timer);
+      const ran = this.running;
       this.running = false;
+      if (ran && this.root) this.list();
       if (this.playing) this.playing.textContent = "Play";
     }
 

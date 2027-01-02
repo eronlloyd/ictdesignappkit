@@ -21,6 +21,10 @@
     <datalist></datalist>
     <div aria-live="polite"></div>
   </div>
+  <details class="player-list" hidden>
+    <summary>Every part shown now, in words</summary>
+    <div></div>
+  </details>
   {% for q in questions %}<form class="player-question" method="post" action="{{ check }}" hx-post="{{ check }}" hx-target="find .player-verdict" hx-swap="innerHTML" data-step="{{ q.step }}" data-among="{{ q.among }}"{% if q.any_one %} data-any-one{% endif %} hidden>
     {% csrf_token %}<input type="hidden" name="question" value="{{ q.name }}">
     <p class="player-asked">{{ q.text }}</p>
